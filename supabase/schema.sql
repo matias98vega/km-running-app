@@ -1,5 +1,6 @@
 -- KM Running app — esquema de base de datos para Supabase
 -- Ejecutar completo en: Supabase > SQL Editor > New query > Run
+-- con el rol "postgres" elegido al lado del botón Run (no "authenticated").
 --
 -- Modelo:
 --   Cada fila pertenece a un entrenador (coach_id = usuario de Supabase Auth).
@@ -132,3 +133,5 @@ create policy athlete_update_items on plan_items for update
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on athletes, goals, workout_templates, week_plans, plan_items to authenticated;
 revoke all on athletes, goals, workout_templates, week_plans, plan_items from anon;
+-- TRUNCATE saltea las políticas: nadie de la app lo necesita.
+revoke truncate, references, trigger on athletes, goals, workout_templates, week_plans, plan_items from authenticated;

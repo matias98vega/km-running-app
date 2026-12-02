@@ -40,7 +40,7 @@ npm run dev
 ## Conectar Supabase
 
 1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
-2. **SQL Editor → New query**: pegar el contenido de `supabase/schema.sql` y ejecutarlo.
+2. **SQL Editor → New query**: pegar el contenido de `supabase/schema.sql` y ejecutarlo. **Antes, revisar que el selector de rol (al lado de «Run») diga `postgres`.** Si dice `authenticated`, los permisos no se aplican y la app muestra «permission denied for table …».
 3. **Authentication → Users → Add user**: crear el usuario del entrenador con email y contraseña.
 4. **Authentication → Sign In / Providers**: desactivar "Allow new users to sign up", para que nadie más pueda crearse una cuenta.
 5. Copiar `.env.example` a `.env.local` y completar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, que están en Project Settings → API. La *anon key* es pública por diseño: la seguridad la dan las políticas RLS.
