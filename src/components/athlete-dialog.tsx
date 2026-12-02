@@ -34,8 +34,9 @@ export function AthleteDialog({ open, onOpenChange, athlete, onSaved }: { open: 
       const draft = { ...a, name: a.name.trim() };
       const saved = athlete ? await db.update('athletes', athlete.id, draft) : (await db.insert('athletes', [draft]))[0];
       toast.success(athlete ? 'Cambios guardados' : `${saved.name} quedó agregado`);
-      onSaved(saved);
+      // primero se cierra y después se avisa, así la pantalla puede navegar a la ficha
       onOpenChange(false);
+      onSaved(saved);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
