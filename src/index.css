@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
+html, body { @apply bg-stone-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100; }
+body { @apply font-sans antialiased; overscroll-behavior-y: none; }
+input, select, textarea { font-size: 16px; } /* evita el zoom automático en iPhone */
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }

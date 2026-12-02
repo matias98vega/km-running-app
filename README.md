@@ -1,0 +1,61 @@
+# KM Running app
+
+App para que un entrenador de running, ciclismo y triatlón arme el plan semanal de cada alumno y se lo mande por WhatsApp.
+
+Es una **app web instalable (PWA)**: se abre en el celular o en la PC, se "instala" con un ícono como una app normal y se actualiza sola. Los datos viven en **Supabase**, así que la PC y el celular ven lo mismo.
+
+## Qué hace (v0.1)
+
+- **Semana**: todos los alumnos activos con el estado del plan (sin plan, sin enviar, enviado) y el avance de la semana.
+- **Alumnos**: ficha con deporte, nivel, celular, observaciones (lesiones, disponibilidad), carreras y objetivos con cuenta regresiva, y las últimas semanas con los km planificados.
+- **Plan semanal**: grilla de lunes a domingo, varias actividades por día (tipo, km, minutos, intensidad, indicaciones) y una nota general.
+  - **Copiar semana anterior** y ajustar.
+  - Agregar actividades desde **plantillas** o libres, y guardar cualquier actividad como plantilla.
+- **Enviar por WhatsApp**: arma el mensaje con emojis por día, objetivo y cuenta regresiva. Se puede editar antes de enviar. Abre WhatsApp con el alumno y el texto ya cargados (`wa.me`) y marca el plan como enviado.
+- **Ajustes**: saludo, despedida, firma y código de país del celular.
+
+Sin Supabase configurado, la app arranca en **modo demo**: guarda todo en el navegador. En Ajustes se pueden cargar datos de ejemplo.
+
+## Preparada para el futuro
+
+Hoy solo entra el entrenador. La base ya contempla que cada alumno tenga su propia cuenta:
+
+- `athletes.user_id`: la cuenta del alumno, vacía por ahora.
+- `plan_items.completed` y `plan_items.feedback`: para que el alumno marque lo que hizo y cómo se sintió.
+- Las políticas de seguridad (RLS) en `supabase/schema.sql` ya permiten que un alumno con cuenta vea solo su plan y sus objetivos.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev
+```
+
+## Conectar Supabase
+
+1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
+2. **SQL Editor → New query**: pegar el contenido de `supabase/schema.sql` y ejecutarlo.
+3. **Authentication → Users → Add user**: crear el usuario del entrenador con email y contraseña.
+4. **Authentication → Sign In / Providers**: desactivar "Allow new users to sign up", para que nadie más pueda crearse una cuenta.
+5. Copiar `.env.example` a `.env.local` y completar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, que están en Project Settings → API. La *anon key* es pública por diseño: la seguridad la dan las políticas RLS.
+
+## Publicar
+
+Cualquier hosting estático sirve, por ejemplo Vercel, Netlify o Cloudflare Pages:
+
+- Comando de build: `npm run build`
+- Carpeta de salida: `dist`
+- Variables de entorno: las dos `VITE_SUPABASE_*`
+- Hace falta que todas las rutas vayan a `index.html`. En Vercel ya viene configurado en `vercel.json`.
+
+Para instalarla en el celular, abrir la URL en Chrome (Android) o Safari (iPhone) y elegir **"Agregar a pantalla de inicio"**.
+
+## Estructura
+
+```
+supabase/schema.sql      tablas + seguridad
+src/lib/db.ts            capa de datos (Supabase o demo en localStorage)
+src/lib/helpers.ts       fechas, tipos de actividad, armado del mensaje de WhatsApp
+src/pages/               Semana, Alumnos, Ficha, Plan semanal, Plantillas, Ajustes, Login
+src/components/          formularios y componentes de interfaz
+```

@@ -1,0 +1,40 @@
+// Datos de ejemplo para probar la app en modo demo.
+import { db } from './db';
+import { addDays, mondayOf } from './helpers';
+
+export async function seedDemo() {
+  await db.insert('workout_templates', [
+    { name: 'Rodaje suave', type: 'rodaje', distance_km: 8, duration_min: null, intensity: 'Z2', notes: 'Conversacional, sin mirar el reloj.' },
+    { name: 'Fondo largo', type: 'fondo', distance_km: 16, duration_min: null, intensity: 'Z2', notes: 'Hidratación cada 30 min.' },
+    { name: 'Pasadas 6×1000', type: 'pasadas', distance_km: 10, duration_min: null, intensity: 'Ritmo 10K', notes: "2 km de calentamiento, 6×1000 con 2' de pausa trotando, 2 km suaves." },
+    { name: 'Tempo 20 min', type: 'tempo', distance_km: null, duration_min: 45, intensity: 'Z3-Z4', notes: "15' entrada en calor + 20' a ritmo umbral + 10' suaves." },
+    { name: 'Fuerza tren inferior', type: 'fuerza', distance_km: null, duration_min: 40, intensity: null, notes: 'Sentadillas, estocadas, puente de glúteo, core.' },
+    { name: 'Rodillo / bici Z2', type: 'bici', distance_km: null, duration_min: 60, intensity: 'Z2', notes: null },
+  ]);
+
+  const [ana, martin, lucia] = await db.insert('athletes', [
+    { name: 'Ana Pereira', phone: '099 123 456', sport: 'running', level: 'intermedio', notes: 'Entrena martes, jueves y fin de semana. Cuidar rodilla derecha.', active: true },
+    { name: 'Martín Suárez', phone: '098 765 432', sport: 'triatlon', level: 'avanzado', notes: 'Nada lunes y miércoles en el club.', active: true },
+    { name: 'Lucía Fernández', phone: '091 222 333', sport: 'running', level: 'principiante', notes: 'Empezó en septiembre.', active: true },
+  ]);
+  await db.insert('athletes', [
+    { name: 'Diego Rodríguez', phone: '094 555 666', sport: 'ciclismo', level: 'intermedio', notes: null, active: true },
+  ]);
+
+  const monday = mondayOf();
+  await db.insert('goals', [
+    { athlete_id: ana.id, name: '10K Montevideo', date: addDays(monday, 40), target: 'bajar de 50 min', notes: null, done: false },
+    { athlete_id: martin.id, name: 'Triatlón Punta del Este', date: addDays(monday, 75), target: 'terminar fuerte la carrera a pie', notes: null, done: false },
+    { athlete_id: lucia.id, name: 'Primeros 5K', date: addDays(monday, 20), target: 'correr sin parar', notes: null, done: false },
+  ]);
+
+  // La semana pasada de Ana ya enviada, para probar "Copiar semana anterior".
+  const [prev] = await db.insert('week_plans', [{ athlete_id: ana.id, week_start: addDays(monday, -7), notes: null, sent_at: new Date().toISOString() }]);
+  const base = { completed: null, feedback: null, plan_id: prev.id };
+  await db.insert('plan_items', [
+    { ...base, day: 1, position: 0, type: 'pasadas', title: 'Pasadas 6×1000', distance_km: 10, duration_min: null, intensity: 'Ritmo 10K', notes: "2' de pausa trotando" },
+    { ...base, day: 3, position: 0, type: 'rodaje', title: 'Rodaje suave', distance_km: 8, duration_min: null, intensity: 'Z2', notes: null },
+    { ...base, day: 3, position: 1, type: 'fuerza', title: 'Fuerza tren inferior', distance_km: null, duration_min: 30, intensity: null, notes: null },
+    { ...base, day: 5, position: 0, type: 'fondo', title: 'Fondo largo', distance_km: 14, duration_min: null, intensity: 'Z2', notes: 'Rambla' },
+  ]);
+}
