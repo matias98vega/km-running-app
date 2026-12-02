@@ -1,9 +1,256 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "tw-animate-css";
 
-:root { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
-html, body { @apply bg-stone-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100; }
-body { @apply font-sans antialiased; overscroll-behavior-y: none; }
-input, select, textarea { font-size: 16px; } /* evita el zoom automático en iPhone */
-.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+@custom-variant dark (&:is(.dark *));
+
+/* Tema shadcn/ui (paleta neutral), el mismo de la app de la academia. Para cambiar colores, tocar solo estas variables. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0 0);
+  /* casi negro neutro (como el dashboard de shadcn); el azul del logo quedaba fuera de tono */
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --brand-orange: #dc712d;
+  --secondary: oklch(0.967 0 0);
+  --secondary-foreground: oklch(0.21 0 0);
+  --muted: oklch(0.967 0 0);
+  --muted-foreground: oklch(0.552 0 0);
+  --accent: oklch(0.967 0 0);
+  --accent-foreground: oklch(0.21 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --success: oklch(0.527 0.154 150.069);
+  --warning: oklch(0.553 0.195 38.402);
+  --border: oklch(0.92 0 0);
+  --input: oklch(0.92 0 0);
+  --ring: oklch(0.705 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --whatsapp: #25d366;
+  /* gráficos (Estadísticas): azul del logo, naranja de la marca, verde, celeste y gris */
+  --chart-1: oklch(0.42 0.12 258);
+  --chart-2: var(--brand-orange);
+  --chart-3: var(--success);
+  --chart-4: oklch(0.72 0.09 245);
+  --chart-5: oklch(0.705 0 0);
+}
+
+.dark {
+  --whatsapp: #25d366;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.165 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --brand-orange: #e8833f;
+  --secondary: oklch(0.274 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0 0);
+  --muted-foreground: oklch(0.705 0 0);
+  --accent: oklch(0.274 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.723 0.192 149.579);
+  --warning: oklch(0.75 0.183 55.934);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --chart-1: oklch(0.7 0.13 255);
+  --chart-2: var(--brand-orange);
+  --chart-3: var(--success);
+  --chart-4: oklch(0.52 0.09 258);
+  --chart-5: oklch(0.552 0 0);
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-brand-orange: var(--brand-orange);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-whatsapp: var(--whatsapp);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  html,
+  body {
+    /* la ventana no se desplaza: solo el contenido de cada pantalla */
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    @apply bg-sidebar text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* en el celular los campos con letra menor a 16px hacen zoom al tocarlos */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* barras de desplazamiento finas, con fondo transparente */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+/* espacio de la barra de gestos del iPhone / Android */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Entrada suave de pantallas y secciones */
+@keyframes enter-soft {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-soft {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@utility animate-enter {
+  animation: enter-soft 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@utility animate-fade {
+  animation: fade-soft 220ms ease-out both;
+}
+
+/* Si el sistema tiene activado "reducir animaciones": nada se desplaza, se agranda ni cambia de
+   altura, pero se mantienen los fundidos cortos, que ayudan a ver qué cambió. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-enter-blur: 0;
+    --tw-exit-blur: 0;
+  }
+  .animate-enter {
+    animation-name: fade-soft;
+  }
+}
+
+/*
+ * Avisos (sonner) con el movimiento del Toast de shadcn (Base UI): entra desde más abajo con
+ * una curva que frena suave, los de atrás se achican un 10% cada uno y al cerrarse caen y se
+ * desvanecen. Se anima aunque el sistema tenga "reducir movimiento" (sonner lo apagaba del
+ * todo y los avisos aparecían de golpe): es un movimiento corto y ayuda a notar el aviso.
+ */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition:
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 150ms ease,
+    box-shadow 200ms !important;
+}
+[data-sonner-toaster] [data-sonner-toast] > * {
+  transition: opacity 400ms !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='false'] {
+  transition:
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-swiping='true'] {
+  transition: none !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-swipe-out='true'] {
+  animation-duration: 200ms !important;
+  animation-timing-function: ease-out !important;
+  animation-fill-mode: forwards !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-swipe-out='true'][data-swipe-direction='right'] {
+  animation-name: swipe-out-right !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-swipe-out='true'][data-swipe-direction='down'] {
+  animation-name: swipe-out-down !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-y-position='bottom']:not([data-mounted='true']) {
+  --y: translateY(150%);
+}
+[data-sonner-toaster] [data-sonner-toast][data-expanded='false'][data-front='false'] {
+  --scale: var(--toasts-before) * 0.1 + 1;
+}
+[data-sonner-toaster] [data-sonner-toast][data-y-position='bottom'][data-removed='true'][data-front='true'][data-swipe-out='false'] {
+  --y: translateY(150%);
+}

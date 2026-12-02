@@ -1,6 +1,6 @@
 // Datos de ejemplo para probar la app en modo demo.
-import { db } from './db';
-import { addDays, mondayOf } from './helpers';
+import { db } from '@/lib/db';
+import { addDays, mondayOf } from '@/lib/helpers';
 
 export async function seedDemo() {
   await db.insert('workout_templates', [

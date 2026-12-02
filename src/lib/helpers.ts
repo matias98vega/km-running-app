@@ -85,7 +85,9 @@ export const planStatus = (plan: WeekPlan | undefined, itemCount: number): PlanS
   !plan || itemCount === 0 ? 'none' : plan.sent_at ? 'sent' : 'draft';
 
 // ───────── Ajustes del entrenador (en el dispositivo) ─────────
+export type Theme = 'system' | 'light' | 'dark';
 export interface Settings {
+  theme: Theme;
   coachName: string;
   countryCode: string;
   greeting: string;
@@ -93,6 +95,7 @@ export interface Settings {
 }
 const SETTINGS_KEY = 'km-running-settings';
 export const defaultSettings: Settings = {
+  theme: 'system',
   coachName: '',
   countryCode: '598',
   greeting: '¡Hola {nombre}! 👋 Te paso tu plan de la semana del {semana}:',
@@ -111,6 +114,13 @@ export function saveSettings(s: Settings) {
   } catch {
     /* ignorar */
   }
+  applyTheme(s.theme);
+}
+
+/** Modo oscuro con la clase .dark, como en la app de la academia. */
+export function applyTheme(theme: Theme) {
+  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', dark);
 }
 
 // ───────── WhatsApp ─────────

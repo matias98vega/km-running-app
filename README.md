@@ -4,7 +4,13 @@ App para que un entrenador de running, ciclismo y triatlón arme el plan semanal
 
 Es una **app web instalable (PWA)**: se abre en el celular o en la PC, se "instala" con un ícono como una app normal y se actualiza sola. Los datos viven en **Supabase**, así que la PC y el celular ven lo mismo.
 
-## Qué hace (v0.1)
+## Diseño
+
+Usa la misma estética que la app de Academia Las Piedras: componentes **shadcn/ui** (Radix), Tailwind v4 con la paleta *neutral*, el acento naranja `--brand-orange`, la fuente Inter, avisos con sonner e íconos lucide. En la PC el menú va a la izquierda y el contenido en un panel flotante con bordes redondeados. En el celular el menú pasa a una barra inferior. Tiene modo claro, oscuro y «sistema» (Ajustes → Apariencia).
+
+Los componentes de `src/components/ui/` son copias de los de la academia. Para cambiar colores, tocar solo las variables de `src/index.css`.
+
+## Qué hace (v0.2)
 
 - **Semana**: todos los alumnos activos con el estado del plan (sin plan, sin enviar, enviado) y el avance de la semana.
 - **Alumnos**: ficha con deporte, nivel, celular, observaciones (lesiones, disponibilidad), carreras y objetivos con cuenta regresiva, y las últimas semanas con los km planificados.
@@ -54,8 +60,10 @@ Para instalarla en el celular, abrir la URL en Chrome (Android) o Safari (iPhone
 
 ```
 supabase/schema.sql      tablas + seguridad
+src/index.css            tema shadcn (mismas variables que la academia)
 src/lib/db.ts            capa de datos (Supabase o demo en localStorage)
 src/lib/helpers.ts       fechas, tipos de actividad, armado del mensaje de WhatsApp
-src/pages/               Semana, Alumnos, Ficha, Plan semanal, Plantillas, Ajustes, Login
-src/components/          formularios y componentes de interfaz
+src/lib/icons.ts         íconos lucide por tipo de actividad y deporte
+src/pages/               semana, alumnos, ficha, plan semanal, plantillas, ajustes, login
+src/components/          layout, diálogos, formularios; ui/ = componentes shadcn
 ```
