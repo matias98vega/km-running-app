@@ -124,3 +124,11 @@ drop policy if exists athlete_update_items on plan_items;
 create policy athlete_update_items on plan_items for update
   using (plan_id in (select wp.id from week_plans wp join athletes a on a.id = wp.athlete_id
                      where a.user_id = auth.uid()));
+
+-- ───────────────────── Permisos de tabla ─────────────────────
+-- Los proyectos nuevos de Supabase no dan permisos automáticos sobre las tablas.
+-- Solo los usuarios con sesión iniciada pueden usarlas, y las políticas de arriba
+-- deciden qué filas ve cada uno. Los visitantes sin sesión (anon) no tienen acceso.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on athletes, goals, workout_templates, week_plans, plan_items to authenticated;
+revoke all on athletes, goals, workout_templates, week_plans, plan_items from anon;
