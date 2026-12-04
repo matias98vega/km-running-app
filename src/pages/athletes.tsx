@@ -73,7 +73,7 @@ export function AthletesPage() {
               </InputGroupAddon>
               <InputGroupInput placeholder="Buscar por nombre…" value={search} onChange={(e) => setSearch(e.target.value)} />
             </InputGroup>
-            <div className="grid grid-cols-2 gap-3 sm:flex">
+            <div className="grid grid-cols-[3fr_2fr] gap-3 sm:flex">
               <Select value={sport} onValueChange={setSport}>
                 <SelectTrigger className="sm:w-40">
                   <SelectValue />

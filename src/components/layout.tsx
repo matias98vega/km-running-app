@@ -7,7 +7,7 @@ import { db } from '@/lib/db';
 import { cn } from '@/lib/utils';
 
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean; also?: string[] }[] = [
-  { to: '/', label: 'Semana', icon: CalendarDaysIcon, end: true, also: ['/plan'] },
+  { to: '/', label: 'Semana', icon: CalendarDaysIcon, end: true, also: ['/plan/'] },
   { to: '/alumnos', label: 'Alumnos', icon: UsersIcon },
   { to: '/plantillas', label: 'Plantillas', icon: ClipboardListIcon },
   { to: '/ajustes', label: 'Ajustes', icon: SettingsIcon },

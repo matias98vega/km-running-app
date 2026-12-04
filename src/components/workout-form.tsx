@@ -31,7 +31,10 @@ export function WorkoutFieldsForm({ value, onChange, titleLabel = 'Título' }: {
               const Icon = activityIcon(t.value);
               return (
                 <SelectItem key={t.value} value={t.value}>
-                  <Icon /> {t.label}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{t.label}</span>
+                  </span>
                 </SelectItem>
               );
             })}

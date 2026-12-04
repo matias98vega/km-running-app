@@ -14,6 +14,7 @@ import { useAsync } from '@/hooks/use-async';
 import { db } from '@/lib/db';
 import { addDays, countdown, mondayOf, nextGoal, planStatus, shortDate, weekLabel, type PlanStatus } from '@/lib/helpers';
 import { sportIcon } from '@/lib/icons';
+import { cn } from '@/lib/utils';
 
 export const STATUS: Record<PlanStatus, { label: string; variant: 'outline' | 'warning' | 'success' }> = {
   none: { label: 'Sin plan', variant: 'outline' },
@@ -115,16 +116,16 @@ export function WeekPage() {
               <InputGroupInput placeholder="Buscar alumno…" value={search} onChange={(e) => setSearch(e.target.value)} />
             </InputGroup>
             <ToggleGroup type="single" variant="outline" value={filter} onValueChange={(v) => v && setFilter(v as typeof filter)} className="w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
-              <ToggleGroupItem className={TOGGLE_ON_PRIMARY} value="all">
+              <ToggleGroupItem className={cn(TOGGLE_ON_PRIMARY, "px-1.5 text-[13px] sm:px-3 sm:text-sm")} value="all">
                 Todos
               </ToggleGroupItem>
-              <ToggleGroupItem className={TOGGLE_ON_PRIMARY} value="none">
+              <ToggleGroupItem className={cn(TOGGLE_ON_PRIMARY, "px-1.5 text-[13px] sm:px-3 sm:text-sm")} value="none">
                 Sin plan
               </ToggleGroupItem>
-              <ToggleGroupItem className={TOGGLE_ON_PRIMARY} value="draft">
+              <ToggleGroupItem className={cn(TOGGLE_ON_PRIMARY, "px-1.5 text-[13px] sm:px-3 sm:text-sm")} value="draft">
                 Sin enviar
               </ToggleGroupItem>
-              <ToggleGroupItem className={TOGGLE_ON_PRIMARY} value="sent">
+              <ToggleGroupItem className={cn(TOGGLE_ON_PRIMARY, "px-1.5 text-[13px] sm:px-3 sm:text-sm")} value="sent">
                 Enviados
               </ToggleGroupItem>
             </ToggleGroup>

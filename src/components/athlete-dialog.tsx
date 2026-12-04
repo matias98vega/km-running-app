@@ -70,7 +70,10 @@ export function AthleteDialog({ open, onOpenChange, athlete, onSaved }: { open: 
                       const Icon = sportIcon(s.value);
                       return (
                         <SelectItem key={s.value} value={s.value}>
-                          <Icon /> {s.label}
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Icon className="size-4 shrink-0 text-muted-foreground" />
+                            <span className="truncate">{s.label}</span>
+                          </span>
                         </SelectItem>
                       );
                     })}

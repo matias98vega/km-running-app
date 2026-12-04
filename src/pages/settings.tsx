@@ -80,6 +80,7 @@ export function SettingsPage({ email }: { email?: string }) {
           <ToggleGroup
             type="single"
             variant="outline"
+            className="w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none"
             value={s.theme}
             onValueChange={(v) => {
               if (!v) return;
@@ -88,13 +89,13 @@ export function SettingsPage({ email }: { email?: string }) {
               set('theme', v as Theme);
             }}
           >
-            <ToggleGroupItem value="system" className="px-3">
+            <ToggleGroupItem value="system" className="gap-1.5 px-1.5 text-[13px] sm:gap-2 sm:px-3 sm:text-sm">
               <MonitorIcon /> Sistema
             </ToggleGroupItem>
-            <ToggleGroupItem value="light" className="px-3">
+            <ToggleGroupItem value="light" className="gap-1.5 px-1.5 text-[13px] sm:gap-2 sm:px-3 sm:text-sm">
               <SunIcon /> Claro
             </ToggleGroupItem>
-            <ToggleGroupItem value="dark" className="px-3">
+            <ToggleGroupItem value="dark" className="gap-1.5 px-1.5 text-[13px] sm:gap-2 sm:px-3 sm:text-sm">
               <MoonIcon /> Oscuro
             </ToggleGroupItem>
           </ToggleGroup>
