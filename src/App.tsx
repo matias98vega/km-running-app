@@ -6,6 +6,7 @@ import { Layout } from '@/components/layout';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { supabase } from '@/lib/db';
 import { applyTheme, getSettings } from '@/lib/helpers';
+import { pullSettings } from '@/lib/settings-sync';
 import { AthletePage } from '@/pages/athlete';
 import { AthletesPage } from '@/pages/athletes';
 import { LoginPage } from '@/pages/login';
@@ -55,7 +56,19 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return null;
+  // al entrar, bajar los ajustes del mensaje (como mucho 3 s: sin conexión se usan los locales)
+  const userId = session?.user.id;
+  const [settingsFor, setSettingsFor] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    Promise.race([pullSettings(), new Promise((r) => setTimeout(r, 3000))]).then(() => alive && setSettingsFor(userId));
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  if (session === undefined || (userId && settingsFor !== userId)) return null;
 
   return (
     <TooltipProvider delayDuration={300}>

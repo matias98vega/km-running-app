@@ -13,10 +13,13 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { db, supabase } from '@/lib/db';
 import { defaultSettings, getSettings, mondayOf, saveSettings, weekLabel, type Settings, type Theme } from '@/lib/helpers';
 import { seedDemo } from '@/lib/seed';
+import { pushSettings } from '@/lib/settings-sync';
+import { errorMessage } from '@/lib/utils';
 
 export function SettingsPage({ email }: { email?: string }) {
   const [confirm, confirmElement] = useConfirm();
   const [s, setS] = React.useState<Settings>(getSettings());
+  const [saving, setSaving] = React.useState(false);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
   const dirty = JSON.stringify(s) !== JSON.stringify(getSettings());
 
@@ -25,7 +28,7 @@ export function SettingsPage({ email }: { email?: string }) {
 
   return (
     <Page>
-      <PageHeader title="Ajustes" description="Estos ajustes se guardan en este dispositivo." />
+      <PageHeader title="Ajustes" description={db.mode === 'demo' ? 'En modo demo los ajustes se guardan en este dispositivo.' : 'Los textos del mensaje se comparten entre la PC y el celular. La apariencia es de cada dispositivo.'} />
 
       <Card>
         <CardHeader>
@@ -59,11 +62,18 @@ export function SettingsPage({ email }: { email?: string }) {
             Restablecer textos
           </Button>
           <Button
-            disabled={!dirty}
-            onClick={() => {
-              saveSettings(s);
-              setS({ ...s });
-              toast.success('Ajustes guardados');
+            disabled={!dirty || saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await pushSettings(s);
+                setS({ ...s });
+                toast.success(db.mode === 'demo' ? 'Ajustes guardados' : 'Ajustes guardados en la PC y el celular');
+              } catch (e) {
+                toast.error(`Se guardaron solo en este dispositivo: ${errorMessage(e)}`);
+              } finally {
+                setSaving(false);
+              }
             }}
           >
             Guardar

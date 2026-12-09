@@ -10,7 +10,7 @@ Usa la misma estética que la app de Academia Las Piedras: componentes **shadcn/
 
 Los componentes de `src/components/ui/` son copias de los de la academia. Para cambiar colores, tocar solo las variables de `src/index.css`.
 
-## Qué hace (v0.2)
+## Qué hace (v0.3)
 
 - **Semana**: todos los alumnos activos con el estado del plan (sin plan, sin enviar, enviado) y el avance de la semana.
 - **Alumnos**: ficha con deporte, nivel, celular, observaciones (lesiones, disponibilidad), carreras y objetivos con cuenta regresiva, y las últimas semanas con los km planificados.
@@ -18,7 +18,7 @@ Los componentes de `src/components/ui/` son copias de los de la academia. Para c
   - **Copiar semana anterior** y ajustar.
   - Agregar actividades desde **plantillas** o libres, y guardar cualquier actividad como plantilla.
 - **Enviar por WhatsApp**: arma el mensaje con emojis por día, objetivo y cuenta regresiva. Se puede editar antes de enviar. Abre WhatsApp con el alumno y el texto ya cargados (`wa.me`) y marca el plan como enviado.
-- **Ajustes**: saludo, despedida, firma y código de país del celular.
+- **Ajustes**: saludo, despedida, firma y código de país del celular. Se guardan en Supabase, así la PC y el celular usan los mismos. La apariencia (claro/oscuro) es de cada dispositivo.
 
 Sin Supabase configurado, la app arranca en **modo demo**: guarda todo en el navegador. En Ajustes se pueden cargar datos de ejemplo.
 
@@ -29,6 +29,13 @@ Hoy solo entra el entrenador. La base ya contempla que cada alumno tenga su prop
 - `athletes.user_id`: la cuenta del alumno, vacía por ahora.
 - `plan_items.completed` y `plan_items.feedback`: para que el alumno marque lo que hizo y cómo se sintió.
 - Las políticas de seguridad (RLS) en `supabase/schema.sql` ya permiten que un alumno con cuenta vea solo su plan y sus objetivos.
+
+## Actualizar un proyecto de Supabase existente
+
+Cuando una versión agrega tablas, trae su archivo en `supabase/`. Ejecutarlo en el SQL Editor con el rol `postgres`:
+
+- `permisos.sql`: permisos de las tablas (v0.2).
+- `ajustes.sql`: ajustes del mensaje compartidos entre dispositivos (v0.3).
 
 ## Desarrollo
 

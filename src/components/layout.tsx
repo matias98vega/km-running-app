@@ -46,7 +46,7 @@ export function Layout() {
         {NAV.map((n) => (
           <SideItem key={n.to} {...n} active={section?.to === n.to} />
         ))}
-        <span className="mt-auto px-2 text-xs text-muted-foreground">v0.2{db.mode === 'demo' && ' · modo demo'}</span>
+        <span className="mt-auto px-2 text-xs text-muted-foreground">v{__APP_VERSION__}{db.mode === 'demo' && ' · modo demo'}</span>
       </aside>
 
       {/* panel principal */}

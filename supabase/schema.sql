@@ -135,3 +135,21 @@ grant select, insert, update, delete on athletes, goals, workout_templates, week
 revoke all on athletes, goals, workout_templates, week_plans, plan_items from anon;
 -- TRUNCATE saltea las políticas: nadie de la app lo necesita.
 revoke truncate, references, trigger on athletes, goals, workout_templates, week_plans, plan_items from authenticated;
+
+-- ───────────────────── Ajustes del entrenador ─────────────────────
+-- Saludo, despedida, firma y código de país del mensaje de WhatsApp.
+-- Una fila por entrenador, así la PC y el celular usan los mismos.
+-- (El tema claro/oscuro queda en cada dispositivo.)
+create table if not exists coach_settings (
+  coach_id      uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  coach_name    text not null default '',
+  country_code  text not null default '598',
+  greeting      text not null default '',
+  closing       text not null default '',
+  updated_at    timestamptz not null default now()
+);
+alter table coach_settings enable row level security;
+drop policy if exists coach_all on coach_settings;
+create policy coach_all on coach_settings for all using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+grant select, insert, update, delete on coach_settings to authenticated;
+revoke all on coach_settings from anon;
