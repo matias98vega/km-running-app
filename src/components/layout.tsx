@@ -1,19 +1,28 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { CalendarDaysIcon, ChevronLeftIcon, ClipboardListIcon, SettingsIcon, UsersIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChevronLeftIcon, CircleUserRoundIcon, ClipboardListIcon, SettingsIcon, UsersIcon, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/db';
 import { cn } from '@/lib/utils';
 
-const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean; also?: string[] }[] = [
+export type NavEntry = { to: string; label: string; icon: LucideIcon; end?: boolean; also?: string[] };
+
+/** Menú del entrenador. */
+export const COACH_NAV: NavEntry[] = [
   { to: '/', label: 'Semana', icon: CalendarDaysIcon, end: true, also: ['/plan/'] },
   { to: '/alumnos', label: 'Alumnos', icon: UsersIcon },
   { to: '/plantillas', label: 'Plantillas', icon: ClipboardListIcon },
   { to: '/ajustes', label: 'Ajustes', icon: SettingsIcon },
 ];
 
-const sectionOf = (path: string) => NAV.find((n) => (n.end ? path === n.to : path.startsWith(n.to)) || n.also?.some((a) => path.startsWith(a)));
+/** Menú del alumno. */
+export const ATHLETE_NAV: NavEntry[] = [
+  { to: '/', label: 'Mi semana', icon: CalendarDaysIcon, end: true },
+  { to: '/perfil', label: 'Perfil', icon: CircleUserRoundIcon },
+];
+
+const sectionOf = (NAV: NavEntry[], path: string) => NAV.find((n) => (n.end ? path === n.to : path.startsWith(n.to)) || n.also?.some((a) => path.startsWith(a)));
 
 /** Lugar de la cabecera del panel donde cada pantalla pone su título o breadcrumb. */
 const TitleSlot = React.createContext<HTMLElement | null>(null);
@@ -23,11 +32,11 @@ const TitleSlot = React.createContext<HTMLElement | null>(null);
  * y el contenido va en un panel flotante con bordes redondeados. En el celular el menú pasa a una
  * barra inferior y el panel ocupa toda la pantalla.
  */
-export function Layout() {
+export function Layout({ nav = COACH_NAV }: { nav?: NavEntry[] }) {
   const location = useLocation();
   const [slot, setSlot] = React.useState<HTMLElement | null>(null);
   const mainRef = React.useRef<HTMLElement>(null);
-  const section = sectionOf(location.pathname);
+  const section = sectionOf(nav, location.pathname);
 
   // cada pantalla nueva arranca arriba
   React.useEffect(() => {
@@ -43,7 +52,7 @@ export function Layout() {
           <span className="text-sm font-semibold">KM Running</span>
         </div>
         <div className="mb-1 h-px shrink-0 bg-border" />
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <SideItem key={n.to} {...n} active={section?.to === n.to} />
         ))}
         <span className="mt-auto px-2 text-xs text-muted-foreground">v{__APP_VERSION__}{db.mode === 'demo' && ' · modo demo'}</span>
@@ -74,8 +83,8 @@ export function Layout() {
 
       {/* barra inferior (celular) */}
       <nav className="pb-safe shrink-0 border-t bg-sidebar md:hidden">
-        <div className="grid h-14 grid-cols-4">
-          {NAV.map((n) => {
+        <div className="grid h-14" style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
+          {nav.map((n) => {
             const active = section?.to === n.to;
             return (
               <NavLink key={n.to} to={n.to} end={n.end} className={cn('flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors', active ? 'text-foreground' : 'text-muted-foreground')}>

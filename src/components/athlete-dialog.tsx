@@ -13,8 +13,8 @@ import { sportIcon } from '@/lib/icons';
 import type { Athlete, Sport } from '@/lib/types';
 import { errorMessage } from '@/lib/utils';
 
-type Draft = Omit<Athlete, 'id' | 'created_at'>;
-const EMPTY: Draft = { name: '', phone: null, sport: 'running', level: null, notes: null, active: true };
+type Draft = Pick<Athlete, 'name' | 'phone' | 'sport' | 'level' | 'notes' | 'athlete_notes' | 'active'>;
+const EMPTY: Draft = { name: '', phone: null, sport: 'running', level: null, notes: null, athlete_notes: null, active: true };
 const txt = (v: string) => (v.trim() === '' ? null : v);
 
 /** Alta y edición de un alumno. */
@@ -22,7 +22,7 @@ export function AthleteDialog({ open, onOpenChange, athlete, onSaved }: { open: 
   const [a, setA] = React.useState<Draft>(EMPTY);
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
-    if (open) setA(athlete ? { name: athlete.name, phone: athlete.phone, sport: athlete.sport, level: athlete.level, notes: athlete.notes, active: athlete.active } : EMPTY);
+    if (open) setA(athlete ? { name: athlete.name, phone: athlete.phone, sport: athlete.sport, level: athlete.level, notes: athlete.notes, athlete_notes: athlete.athlete_notes, active: athlete.active } : EMPTY);
   }, [open, athlete]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setA((p) => ({ ...p, [k]: v }));
 
@@ -32,7 +32,7 @@ export function AthleteDialog({ open, onOpenChange, athlete, onSaved }: { open: 
     setBusy(true);
     try {
       const draft = { ...a, name: a.name.trim() };
-      const saved = athlete ? await db.update('athletes', athlete.id, draft) : (await db.insert('athletes', [draft]))[0];
+      const saved = athlete ? await db.update('athletes', athlete.id, draft) : (await db.insert('athletes', [{ ...draft, user_id: null, invite_code: null, invited_at: null }]))[0];
       toast.success(athlete ? 'Cambios guardados' : `${saved.name} quedó agregado`);
       // primero se cierra y después se avisa, así la pantalla puede navegar a la ficha
       onOpenChange(false);
@@ -94,8 +94,11 @@ export function AthleteDialog({ open, onOpenChange, athlete, onSaved }: { open: 
                 </Select>
               </Field>
             </div>
-            <Field label="Observaciones" hint="Lesiones, días que puede entrenar, horarios…" htmlFor="a-notes">
+            <Field label="Notas internas" hint="Solo las ves vos: lesiones, días que puede entrenar, horarios…" htmlFor="a-notes">
               <Textarea id="a-notes" rows={3} value={a.notes ?? ''} onChange={(e) => set('notes', txt(e.target.value))} />
+            </Field>
+            <Field label="Indicaciones para el alumno" hint="Las ve en la app y podés sumarlas al mensaje: hidratación, ritmos, recordatorios…" htmlFor="a-anotes">
+              <Textarea id="a-anotes" rows={3} value={a.athlete_notes ?? ''} onChange={(e) => set('athlete_notes', txt(e.target.value))} />
             </Field>
             {athlete && (
               <label className="flex items-center justify-between gap-4 rounded-lg border p-3">

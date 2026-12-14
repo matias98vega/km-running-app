@@ -143,8 +143,12 @@ export function buildPlanMessage(opts: {
   planNotes: string | null;
   goal: Goal | undefined;
   settings: Settings;
+  /** Sumar las indicaciones fijas del alumno (athlete_notes). */
+  withAthleteNotes?: boolean;
+  /** Si el alumno tiene cuenta, link a la app al final. */
+  appUrl?: string | null;
 }) {
-  const { athlete, weekStart, items, planNotes, goal, settings } = opts;
+  const { athlete, weekStart, items, planNotes, goal, settings, withAthleteNotes, appUrl } = opts;
   const firstName = athlete.name.trim().split(/\s+/)[0];
   const fill = (t: string) => t.replace(/\{nombre\}/g, firstName).replace(/\{semana\}/g, weekLabel(weekStart));
   const lines: string[] = [fill(settings.greeting), ''];
@@ -166,9 +170,11 @@ export function buildPlanMessage(opts: {
   }
 
   if (planNotes?.trim()) lines.push(`📌 ${planNotes.trim()}`, '');
+  if (withAthleteNotes && athlete.athlete_notes?.trim()) lines.push(`📝 ${athlete.athlete_notes.trim()}`, '');
   if (goal?.date) lines.push(`🎯 ${goal.name}${goal.target ? ` (${goal.target})` : ''}: ${countdown(goal.date)}`, '');
   if (settings.closing.trim()) lines.push(fill(settings.closing));
   if (settings.coachName.trim()) lines.push(`— ${settings.coachName.trim()}`);
+  if (appUrl) lines.push('', `📲 También lo ves en la app: ${appUrl}`);
   return lines.join('\n').trim();
 }
 

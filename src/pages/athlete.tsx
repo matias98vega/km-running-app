@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CalendarDaysIcon, CheckCircle2Icon, MessageCircleIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, TargetIcon, Trash2Icon } from 'lucide-react';
+import { AccountCard } from '@/components/account-card';
 import { AthleteDialog } from '@/components/athlete-dialog';
 import { useConfirm } from '@/components/confirm';
 import { Field } from '@/components/field';
@@ -123,11 +124,21 @@ export function AthletePage() {
       {athlete.notes && (
         <Card className="gap-2 py-4">
           <CardHeader className="px-4">
-            <CardDescription>Observaciones</CardDescription>
+            <CardDescription>Notas internas · solo las ves vos</CardDescription>
           </CardHeader>
           <CardContent className="px-4 text-sm whitespace-pre-wrap">{athlete.notes}</CardContent>
         </Card>
       )}
+      {athlete.athlete_notes && (
+        <Card className="gap-2 py-4">
+          <CardHeader className="px-4">
+            <CardDescription>Indicaciones para el alumno · las ve en la app</CardDescription>
+          </CardHeader>
+          <CardContent className="px-4 text-sm whitespace-pre-wrap">{athlete.athlete_notes}</CardContent>
+        </Card>
+      )}
+
+      <AccountCard athlete={athlete} onChange={reload} />
 
       <Card className="gap-4">
         <CardHeader>

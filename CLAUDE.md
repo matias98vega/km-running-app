@@ -17,17 +17,24 @@ Publicada en **https://km-running-app.vercel.app** (Vercel publica solo cada pus
 - **Plantillas** (`/plantillas`): entrenamientos que se usan seguido. Cambiarlas no toca los planes ya armados (se copian los valores).
 - **Ajustes** (`/ajustes`): saludo y despedida con `{nombre}` y `{semana}`, firma, código de país (598 por defecto: `099 123 456` → `59899123456`), apariencia (sistema/claro/oscuro).
   - Los textos se guardan en Supabase (`coach_settings`, `lib/settings-sync.ts`) y además en una copia local que la app lee de forma sincrónica (`getSettings`). Al entrar se bajan (máx. 3 s; sin conexión se usan los locales) y al guardar se suben. **La apariencia es de cada dispositivo** (solo localStorage).
+- **Cuentas** (v0.4, `supabase/alumnos.sql`): tabla `coaches` = quién es entrenador (`is_coach()`); el alumno se vincula con `athletes.user_id`. `my_role()` decide qué app se muestra (`App.tsx`: entrenador, alumno o «cuenta no vinculada»).
+  - Invitación: la ficha del alumno (`components/account-card.tsx`) genera `athletes.invite_code` y manda `/unirme/:code` por WhatsApp (`pages/join.tsx`: crear cuenta o entrar, y `claim_invite`). El código se borra al usarse.
+  - Olvidé mi contraseña: `resetPasswordForEmail` → `/nueva-contrasena` (`pages/new-password.tsx`). Necesita SMTP propio en Supabase.
+  - Dos tipos de notas: `athletes.notes` (internas, solo el entrenador) y `athletes.athlete_notes` (las ve el alumno; opcionales en el mensaje).
+  - El alumno **nunca lee la tabla `athletes`** (tiene las notas internas): usa `my_profile()`. Lee sus `week_plans`, `plan_items` y `goals` por RLS (`my_athlete_id()`). Las funciones del alumno están en `lib/account.ts`; sus pantallas son `pages/athlete-week.tsx` y `pages/athlete-profile.tsx` con `ATHLETE_NAV`.
+  - En modo demo siempre se entra como entrenador.
 - **Modo demo**: sin variables de Supabase la app guarda todo en `localStorage` (`lib/db.ts`, `demoDb`), con un aviso "Demo". Ajustes → "Cargar datos de ejemplo" (`lib/seed.ts`).
 
-## Preparada para el futuro (no hecho todavía)
+## Próximas etapas (cuentas de alumnos)
 
-Que cada alumno tenga su cuenta, vea su plan y marque lo que hizo: `athletes.user_id`, `plan_items.completed` y `plan_items.feedback` ya existen, y las políticas `athlete_*` de `supabase/schema.sql` ya le dejan ver solo lo suyo. Falta la pantalla del alumno y cómo se invita.
+2. El alumno marca lo que hizo (`plan_items.completed`, `feedback`: km, tiempo, esfuerzo, comentario). Hay que agregar una política de update acotada a esas columnas.
+3. Gráficas de progreso. 4. Notificaciones push (Web Push; en iPhone requiere la app en la pantalla de inicio). 5. Google y Strava.
 
 ## Stack
 
 - **PWA**: Vite + React 19 + TypeScript + react-router (BrowserRouter) + `vite-plugin-pwa` (se actualiza sola, `registerType: 'autoUpdate'`). Íconos en `public/` (se generaron desde `public/icon.svg`).
 - **Estética igual a la app de la academia** (`matias98vega/academia-las-piedras`): Tailwind v4 con el tema shadcn **neutral** y acento `--brand-orange` (`#dc712d`), fuente Inter local, componentes **shadcn/ui** (Radix) copiados de la academia en `src/components/ui/`, avisos con **sonner**, íconos **lucide**, confirmaciones con `useConfirm` (`components/confirm.tsx`, AlertDialog). Nada de `alert()`/`confirm()` del navegador.
-- **Supabase**: Postgres + Auth (email y contraseña; el registro está desactivado, los usuarios se crean a mano en el panel). La *publishable/anon key* es pública por diseño; la seguridad la dan RLS y los `grant`.
+- **Supabase**: Postgres + Auth (email y contraseña; el entrenador se crea a mano en el panel y se agrega a `coaches`; los alumnos se registran con el link de invitación). La *publishable/anon key* es pública por diseño; la seguridad la dan RLS y los `grant`.
 
 ## Diseño de pantallas
 
@@ -42,11 +49,13 @@ Que cada alumno tenga su cuenta, vea su plan y marque lo que hizo: `athletes.use
 supabase/schema.sql      tablas, RLS, grants (proyecto nuevo)
 supabase/permisos.sql    grants para un proyecto que ya tenía las tablas
 supabase/ajustes.sql     tabla coach_settings (v0.3) para un proyecto existente
+supabase/alumnos.sql     cuentas de alumnos (v0.4) para un proyecto existente; se puede re-ejecutar
 src/lib/db.ts            capa de datos: Supabase o demo en localStorage (misma interfaz Db)
 src/lib/helpers.ts       fechas (lunes = día 0), tipos de actividad, WhatsApp, ajustes locales, tema
 src/lib/settings-sync.ts ajustes del mensaje ↔ Supabase
 src/lib/types.ts         tipos de las filas (TableMap)
-src/pages/               week, athletes, athlete, plan, templates, settings, login
+src/lib/account.ts       roles, perfil del alumno, invitaciones (RPC de alumnos.sql)
+src/pages/               week, athletes, athlete, plan, templates, settings, login, join, new-password, athlete-week, athlete-profile
 src/components/          layout, diálogos, formularios, error-boundary; ui/ = shadcn
 ```
 
@@ -79,5 +88,4 @@ Push a `main` → Vercel compila y publica en 1–2 minutos. La PWA instalada se
 
 - Evolución por alumno (km por semana) con Chart de shadcn, como las Estadísticas de la academia.
 - Asignar una actividad a varios alumnos a la vez.
-- Link o cuenta para el alumno: ver su plan y marcar lo que hizo.
 - Importar actividades desde Strava o Garmin.

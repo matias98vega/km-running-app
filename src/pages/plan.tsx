@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAsync } from '@/hooks/use-async';
@@ -142,7 +143,10 @@ export function PlanPage() {
       {athlete.notes && (
         <div className="-mt-2 flex gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
           <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span className="whitespace-pre-wrap">{athlete.notes}</span>
+          <span className="whitespace-pre-wrap">
+            <span className="font-medium">Notas internas: </span>
+            {athlete.notes}
+          </span>
         </div>
       )}
 
@@ -242,7 +246,10 @@ export function PlanPage() {
       <SendDialog
         open={sendOpen}
         onClose={() => setSendOpen(false)}
-        initial={buildPlanMessage({ athlete, weekStart: week, items, planNotes: plan?.notes ?? null, goal, settings: getSettings() })}
+        build={(withAthleteNotes) =>
+          buildPlanMessage({ athlete, weekStart: week, items, planNotes: plan?.notes ?? null, goal, settings: getSettings(), withAthleteNotes, appUrl: athlete.user_id ? location.origin : null })
+        }
+        athleteNotes={athlete.athlete_notes}
         phone={waNumber(athlete.phone, getSettings().countryCode)}
         athleteName={athlete.name}
         onSent={async () => {
@@ -393,11 +400,28 @@ function NotesDialog({ open, initial, onClose, onSave }: { open: boolean; initia
   );
 }
 
-function SendDialog({ open, onClose, initial, phone, athleteName, onSent }: { open: boolean; onClose: () => void; initial: string; phone: string | null; athleteName: string; onSent: () => void }) {
-  const [text, setText] = React.useState(initial);
+function SendDialog({
+  open,
+  onClose,
+  build,
+  athleteNotes,
+  phone,
+  athleteName,
+  onSent,
+}: {
+  open: boolean;
+  onClose: () => void;
+  build: (withAthleteNotes: boolean) => string;
+  athleteNotes: string | null;
+  phone: string | null;
+  athleteName: string;
+  onSent: () => void;
+}) {
+  const [withNotes, setWithNotes] = React.useState(false);
+  const [text, setText] = React.useState('');
   React.useEffect(() => {
-    if (open) setText(initial);
-  }, [open, initial]);
+    if (open) setText(build(withNotes));
+  }, [open, withNotes]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
@@ -417,6 +441,15 @@ function SendDialog({ open, onClose, initial, phone, athleteName, onSent }: { op
             <Textarea rows={14} className="max-h-[45dvh] font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
           </TabsContent>
         </Tabs>
+        {athleteNotes?.trim() && (
+          <label className="flex min-w-0 items-center justify-between gap-4 rounded-lg border p-3">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium">Sumar sus indicaciones</span>
+              <span className="line-clamp-2 text-xs break-words text-muted-foreground">{athleteNotes}</span>
+            </span>
+            <Switch checked={withNotes} onCheckedChange={setWithNotes} />
+          </label>
+        )}
         {!phone && (
           <p className="flex gap-2 text-sm text-warning">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" /> No tiene celular cargado: WhatsApp te va a pedir elegir el contacto.

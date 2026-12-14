@@ -6,8 +6,16 @@ export interface Athlete {
   phone: string | null;
   sport: Sport;
   level: string | null;
+  /** Notas internas: solo las ve el entrenador. */
   notes: string | null;
+  /** Indicaciones que ve el alumno en su app (y opcionalmente en el mensaje). */
+  athlete_notes: string | null;
   active: boolean;
+  /** Cuenta del alumno en la app (null si todavía no entró). */
+  user_id: string | null;
+  /** Link de invitación pendiente. */
+  invite_code: string | null;
+  invited_at: string | null;
   created_at: string;
 }
 

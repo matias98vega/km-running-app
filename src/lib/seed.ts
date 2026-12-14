@@ -13,12 +13,12 @@ export async function seedDemo() {
   ]);
 
   const [ana, martin, lucia] = await db.insert('athletes', [
-    { name: 'Ana Pereira', phone: '099 123 456', sport: 'running', level: 'intermedio', notes: 'Entrena martes, jueves y fin de semana. Cuidar rodilla derecha.', active: true },
-    { name: 'Martín Suárez', phone: '098 765 432', sport: 'triatlon', level: 'avanzado', notes: 'Nada lunes y miércoles en el club.', active: true },
-    { name: 'Lucía Fernández', phone: '091 222 333', sport: 'running', level: 'principiante', notes: 'Empezó en septiembre.', active: true },
+    { name: 'Ana Pereira', phone: '099 123 456', sport: 'running', level: 'intermedio', notes: 'Entrena martes, jueves y fin de semana. Cuidar rodilla derecha.', active: true, athlete_notes: 'Llevá agua en los fondos de más de 12 km. Si la rodilla molesta, cortá y avisame.', user_id: null, invite_code: null, invited_at: null },
+    { name: 'Martín Suárez', phone: '098 765 432', sport: 'triatlon', level: 'avanzado', notes: 'Nada lunes y miércoles en el club.', active: true, athlete_notes: null, user_id: null, invite_code: null, invited_at: null },
+    { name: 'Lucía Fernández', phone: '091 222 333', sport: 'running', level: 'principiante', notes: 'Empezó en septiembre.', active: true, athlete_notes: null, user_id: null, invite_code: null, invited_at: null },
   ]);
   await db.insert('athletes', [
-    { name: 'Diego Rodríguez', phone: '094 555 666', sport: 'ciclismo', level: 'intermedio', notes: null, active: true },
+    { name: 'Diego Rodríguez', phone: '094 555 666', sport: 'ciclismo', level: 'intermedio', notes: null, active: true, athlete_notes: null, user_id: null, invite_code: null, invited_at: null },
   ]);
 
   const monday = mondayOf();
