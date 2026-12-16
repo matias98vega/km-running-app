@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { db, supabase } from '@/lib/db';
-import { addDays, buildPlanMessage, defaultSettings, getSettings, mondayOf, saveSettings, type MessageStyle, type Settings, type Theme } from '@/lib/helpers';
+import { NO_REPORT, addDays, buildPlanMessage, defaultSettings, getSettings, mondayOf, saveSettings, type MessageStyle, type Settings, type Theme } from '@/lib/helpers';
 import type { Athlete, PlanItem } from '@/lib/types';
 import { seedDemo } from '@/lib/seed';
 import { pushSettings } from '@/lib/settings-sync';
@@ -178,6 +178,6 @@ export function SettingsPage({ email }: { email?: string }) {
 
 // Ejemplo para la vista previa (mirado un martes: el lunes sale en pasado)
 const SAMPLE_ATHLETE: Athlete = { id: '', created_at: '', name: 'Ana', phone: null, sport: 'running', level: null, notes: null, athlete_notes: null, active: true, user_id: null, invite_code: null, invited_at: null };
-const sample = (day: number, type: string, title: string, distance_km: number | null = null): PlanItem => ({ id: String(day) + title, created_at: '', plan_id: '', day, position: 0, type, title, distance_km, duration_min: null, intensity: null, notes: null, completed: null, feedback: null });
+const sample = (day: number, type: string, title: string, distance_km: number | null = null): PlanItem => ({ id: String(day) + title, created_at: '', plan_id: '', day, position: 0, type, title, distance_km, duration_min: null, intensity: null, notes: null, ...NO_REPORT });
 const SAMPLE_ITEMS = [sample(0, 'natacion', 'Natación'), sample(1, 'clase', 'Km'), sample(2, 'bici', "60' de bici ritmo medio"), sample(4, 'fuerza', 'Sala'), sample(5, 'rodaje', '15k de corrida continua ritmo medio', 15)];
 const SAMPLE_NEXT = [sample(0, 'rodaje', '8k de corrida continua ritmo suave', 8)];

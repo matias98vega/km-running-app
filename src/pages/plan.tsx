@@ -6,6 +6,7 @@ import { useConfirm } from '@/components/confirm';
 import { Field } from '@/components/field';
 import { Page, PageHeader } from '@/components/layout';
 import { PageSkeleton } from '@/components/page-skeleton';
+import { ReportLine } from '@/components/report';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { ActivityDialog, type Editing } from '@/components/activity-dialog';
 import { ActivityBadge, type WorkoutDraft } from '@/components/workout-form';
@@ -20,7 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAsync } from '@/hooks/use-async';
 import { db } from '@/lib/db';
-import { DAYS, addDays, buildPlanMessage, closingOptions, extraSummary, fillGreeting, countdown, fromISO, getSettings, mondayOf, nextGoal, planStatus, waLink, waNumber, weekLabel } from '@/lib/helpers';
+import { NO_REPORT, DAYS, addDays, buildPlanMessage, closingOptions, extraSummary, fillGreeting, countdown, fromISO, getSettings, mondayOf, nextGoal, planStatus, waLink, waNumber, weekLabel } from '@/lib/helpers';
 import type { PlanItem, WeekPlan } from '@/lib/types';
 import { cn, errorMessage } from '@/lib/utils';
 import { STATUS, WeekNav } from './week';
@@ -77,7 +78,7 @@ export function PlanPage() {
       const position = existing && existing.plan_id === target.id && existing.day === realDay ? existing.position : others.length;
       const saved = existing
         ? await db.update('plan_items', existing.id, { ...w, day: realDay, position, plan_id: target.id })
-        : (await db.insert('plan_items', [{ ...w, plan_id: target.id, day: realDay, position, completed: null, feedback: null }]))[0];
+        : (await db.insert('plan_items', [{ ...w, plan_id: target.id, day: realDay, position, ...NO_REPORT }]))[0];
       const keep = (list: PlanItem[]) => list.filter((x) => x.id !== saved.id);
       patch({
         ...(toNext ? { nextPlan: target } : { plan: target }),
@@ -112,7 +113,7 @@ export function PlanPage() {
     const copied = toCopy.length === 0 ? [] : await db.insert(
       'plan_items',
       toCopy
-        .map(({ day, position, type, title, distance_km, duration_min, intensity, notes }) => ({ plan_id: p.id, day, position, type, title, distance_km, duration_min, intensity, notes, completed: null, feedback: null })),
+        .map(({ day, position, type, title, distance_km, duration_min, intensity, notes }) => ({ plan_id: p.id, day, position, type, title, distance_km, duration_min, intensity, notes, ...NO_REPORT })),
     );
     patch({ plan: p, items: [...items.filter((i) => !replaced.includes(i)), ...copied] });
     toast.success(`Se copiaron ${copied.length} actividades de la semana anterior`);
@@ -233,11 +234,12 @@ export function PlanPage() {
                 ) : (
                   dayItems.map((it) => (
                     <button key={it.id} onClick={() => setEditing({ day, item: it })} className="flex items-start gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/60 active:bg-muted">
-                      <ActivityBadge type={it.type} />
+                      <ActivityBadge type={it.type} className={cn(it.completed === true && 'bg-success/15 text-success', it.completed === false && 'bg-destructive/10 text-destructive')} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-sm font-medium">{it.title}</span>
                         {extraSummary(it) && <span className="text-xs text-muted-foreground">{extraSummary(it)}</span>}
                         {it.notes && <span className="line-clamp-4 text-xs whitespace-pre-line text-muted-foreground italic">{it.notes}</span>}
+                        <ReportLine item={it} who="coach" />
                       </span>
                     </button>
                   ))

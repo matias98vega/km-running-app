@@ -56,7 +56,7 @@ export const SPORTS: { value: Sport; label: string; emoji: string }[] = [
 export const sportOf = (s: string) => SPORTS.find((x) => x.value === s) ?? SPORTS[4];
 
 export const ACTIVITY_TYPES = [
-  { value: 'rodaje', label: 'Rodaje', emoji: '🏃' },
+  { value: 'rodaje', label: 'Running', emoji: '🏃' },
   { value: 'fondo', label: 'Fondo largo', emoji: '🛣️' },
   { value: 'pasadas', label: 'Pasadas / series', emoji: '⚡' },
   { value: 'tempo', label: 'Tempo / umbral', emoji: '🔥' },
@@ -86,6 +86,19 @@ export const workoutSummary = (w: WorkoutFields) =>
 export type PlanStatus = 'none' | 'draft' | 'sent';
 export const planStatus = (plan: WeekPlan | undefined, itemCount: number): PlanStatus =>
   !plan || itemCount === 0 ? 'none' : plan.sent_at ? 'sent' : 'draft';
+
+// ───────── Lo que cuenta el alumno ─────────
+/** Campos del reporte vacíos, para crear actividades nuevas. */
+export const NO_REPORT = { completed: null, feedback: null, feeling: null, skip_reason: null, done_km: null, done_min: null, reported_at: null } as const;
+export const FEELINGS = [
+  { value: 1, emoji: '😫', label: 'Muy duro' },
+  { value: 2, emoji: '😓', label: 'Duro' },
+  { value: 3, emoji: '🙂', label: 'Normal' },
+  { value: 4, emoji: '😀', label: 'Bien' },
+  { value: 5, emoji: '🤩', label: 'Genial' },
+];
+export const feelingOf = (v: number | null) => FEELINGS.find((f) => f.value === v);
+export const SKIP_REASONS = ['Lesión o dolor', 'Cansancio', 'Enfermedad', 'Trabajo o estudio', 'Clima', 'Otro'];
 
 // ───────── Ajustes del entrenador (en el dispositivo) ─────────
 export type Theme = 'system' | 'light' | 'dark';

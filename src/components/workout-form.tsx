@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ACTIVITY_TYPES, activityOf } from '@/lib/helpers';
 import { activityIcon } from '@/lib/icons';
 import type { WorkoutFields } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export type WorkoutDraft = WorkoutFields & { title: string };
 
@@ -70,7 +71,7 @@ export function WorkoutFieldsForm({ value, onChange, titleLabel = 'Título' }: {
 export function ActivityBadge({ type, className }: { type: string; className?: string }) {
   const Icon = activityIcon(type);
   return (
-    <span className={'flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground ' + (className ?? '')}>
+    <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground', className)}>
       <Icon className="size-4" />
     </span>
   );

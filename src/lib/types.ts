@@ -59,8 +59,16 @@ export interface PlanItem extends WorkoutFields {
   day: number;
   position: number;
   title: string;
+  /** true = la hizo, false = no la hizo, null = el alumno todavía no dijo nada. */
   completed: boolean | null;
   feedback: string | null;
+  /** 1 muy duro … 5 excelente (si la hizo). */
+  feeling: number | null;
+  /** Por qué no la hizo. */
+  skip_reason: string | null;
+  done_km: number | null;
+  done_min: number | null;
+  reported_at: string | null;
   created_at: string;
 }
 

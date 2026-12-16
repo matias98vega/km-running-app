@@ -261,3 +261,36 @@ grant execute on function invite_info(text) to anon, authenticated;
 -- v0.5: estilo del mensaje y frase antes de los días
 alter table coach_settings add column if not exists intro text not null default 'Vamos con tu planificación semanal 💪';
 alter table coach_settings add column if not exists message_style text not null default 'simple';
+
+-- ───────────────────── v0.6: el alumno cuenta cómo le fue ─────────────────────
+-- completed: true = la hizo, false = no la hizo, null = todavía no dijo nada.
+alter table plan_items add column if not exists feeling     smallint check (feeling between 1 and 5); -- 1 muy duro … 5 excelente
+alter table plan_items add column if not exists skip_reason text;        -- si no la hizo: lesión, clima, trabajo…
+alter table plan_items add column if not exists done_km     numeric;     -- lo que hizo de verdad (opcional)
+alter table plan_items add column if not exists done_min    integer;
+alter table plan_items add column if not exists reported_at timestamptz;
+
+-- El alumno no puede editar plan_items (cambiaría el plan): solo cuenta cómo le fue con esta función,
+-- que verifica que la actividad sea suya. p_completed null = borrar lo que había dicho.
+create or replace function report_item(p_item uuid, p_completed boolean, p_feeling smallint, p_reason text, p_feedback text, p_km numeric, p_min integer)
+returns setof plan_items
+language plpgsql security definer set search_path = public as $$
+begin
+  return query
+  update plan_items set
+    completed   = p_completed,
+    feeling     = case when p_completed then p_feeling end,
+    skip_reason = case when p_completed = false then nullif(trim(p_reason), '') end,
+    feedback    = case when p_completed is not null then nullif(trim(p_feedback), '') end,
+    done_km     = case when p_completed then p_km end,
+    done_min    = case when p_completed then p_min end,
+    reported_at = case when p_completed is not null then now() end
+  where id = p_item
+    and plan_id in (select id from week_plans where athlete_id = my_athlete_id())
+  returning *;
+  if not found then
+    raise exception 'Esa actividad no es tuya o ya no existe.';
+  end if;
+end $$;
+revoke all on function report_item(uuid, boolean, smallint, text, text, numeric, integer) from public, anon;
+grant execute on function report_item(uuid, boolean, smallint, text, text, numeric, integer) to authenticated;

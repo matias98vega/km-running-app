@@ -1,6 +1,6 @@
 // Datos de ejemplo para probar la app en modo demo.
 import { db } from '@/lib/db';
-import { addDays, mondayOf } from '@/lib/helpers';
+import { NO_REPORT, addDays, mondayOf } from '@/lib/helpers';
 
 export async function seedDemo() {
   await db.insert('workout_templates', [
@@ -30,12 +30,13 @@ export async function seedDemo() {
 
   // La semana pasada de Ana ya enviada, para probar "Copiar semana anterior".
   const [prev] = await db.insert('week_plans', [{ athlete_id: ana.id, week_start: addDays(monday, -7), notes: null, sent_at: new Date().toISOString() }]);
-  const base = { completed: null, feedback: null, plan_id: prev.id };
+  const base = { ...NO_REPORT, plan_id: prev.id };
+  const done = (feeling: number, extra: object = {}) => ({ completed: true, feeling, reported_at: new Date().toISOString(), ...extra });
   await db.insert('plan_items', [
-    { ...base, day: 1, position: 0, type: 'pasadas', title: 'Pasadas 6×1000', distance_km: 10, duration_min: null, intensity: 'Ritmo 10K', notes: "2' de pausa trotando" },
-    { ...base, day: 3, position: 0, type: 'rodaje', title: 'Rodaje suave', distance_km: 8, duration_min: null, intensity: 'Z2', notes: null },
-    { ...base, day: 3, position: 1, type: 'fuerza', title: 'Fuerza tren inferior', distance_km: null, duration_min: 30, intensity: null, notes: null },
-    { ...base, day: 5, position: 0, type: 'fondo', title: 'Fondo largo', distance_km: 14, duration_min: null, intensity: 'Z2', notes: 'Rambla' },
+    { ...base, ...done(4, { done_km: 10, feedback: 'Me costaron las últimas dos.' }), day: 1, position: 0, type: 'pasadas', title: 'Pasadas 6×1000', distance_km: 10, duration_min: null, intensity: 'Ritmo 10K', notes: "2' de pausa trotando" },
+    { ...base, ...done(5), day: 3, position: 0, type: 'rodaje', title: 'Rodaje suave', distance_km: 8, duration_min: null, intensity: 'Z2', notes: null },
+    { ...base, completed: false, skip_reason: 'Trabajo o estudio', feedback: 'Salí tarde de la oficina.', reported_at: new Date().toISOString(), day: 3, position: 1, type: 'fuerza', title: 'Fuerza tren inferior', distance_km: null, duration_min: 30, intensity: null, notes: null },
+    { ...base, ...done(2, { done_km: 14, done_min: 82, feedback: 'Mucho viento en la rambla.' }), day: 5, position: 0, type: 'fondo', title: 'Fondo largo', distance_km: 14, duration_min: null, intensity: 'Z2', notes: 'Rambla' },
   ]);
 
   // Martín: escrito como en WhatsApp, de lunes a lunes (el lunes siguiente está en la semana que viene)
@@ -44,7 +45,7 @@ export async function seedDemo() {
     { athlete_id: martin.id, week_start: addDays(monday, 7), notes: null, sent_at: null },
   ]);
   const free = (plan_id: string, day: number, position: number, type: string, title: string, extra: Partial<{ distance_km: number; duration_min: number; intensity: string; notes: string }> = {}) => ({
-    plan_id, day, position, type, title, distance_km: null, duration_min: null, intensity: null, notes: null, completed: null, feedback: null, ...extra,
+    plan_id, day, position, type, title, distance_km: null, duration_min: null, intensity: null, notes: null, ...NO_REPORT, ...extra,
   });
   await db.insert('plan_items', [
     free(cur.id, 0, 0, 'natacion', 'Natación'),

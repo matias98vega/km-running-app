@@ -41,7 +41,8 @@ export function AthletePage() {
       goals: goals.sort((a, b) => Number(a.done) - Number(b.done) || (a.date ?? '9').localeCompare(b.date ?? '9')),
       weeks: recent.map((plan) => {
         const its = items.filter((i) => i.plan_id === plan.id);
-        return { plan, count: its.length, km: its.reduce((s, i) => s + (Number(i.distance_km) || 0), 0) };
+        const real = its.filter((i) => i.type !== 'descanso');
+        return { plan, count: its.length, km: its.reduce((s, i) => s + (Number(i.distance_km) || 0), 0), done: real.filter((i) => i.completed).length, skipped: real.filter((i) => i.completed === false).length, total: real.length };
       }),
     };
   }, [id]);
@@ -168,12 +169,20 @@ export function AthletePage() {
       <Card className="gap-4">
         <CardHeader>
           <CardTitle>Últimas semanas</CardTitle>
-          <CardDescription>Kilómetros planificados por semana.</CardDescription>
+          <CardDescription>{athlete.user_id ? 'Kilómetros planificados y lo que marcó como hecho.' : 'Kilómetros planificados por semana.'}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
-          {data!.weeks.map(({ plan, count, km }) => (
+          {data!.weeks.map(({ plan, count, km, done, skipped, total }) => (
             <Link key={plan.id} to={`/plan/${athlete.id}/${plan.week_start}`} className="-mx-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 rounded-md px-2 py-2 transition-colors hover:bg-muted/50">
-              <span className="truncate text-sm">{weekLabel(plan.week_start)}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm">{weekLabel(plan.week_start)}</span>
+                {total > 0 && (done > 0 || skipped > 0) && (
+                  <span className="truncate text-xs">
+                    <span className="text-success">{done} de {total} hechas</span>
+                    {skipped > 0 && <span className="text-destructive"> · {skipped} sin hacer</span>}
+                  </span>
+                )}
+              </span>
               <span className="text-right text-xs text-muted-foreground tabular-nums">
                 {count} act. · {Math.round(km * 10) / 10} km
               </span>

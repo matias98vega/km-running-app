@@ -13,7 +13,7 @@ Publicada en **https://km-running-app.vercel.app** (Vercel publica solo cada pus
 - **Plan semanal** (`/plan/:athleteId/:week`, `pages/plan.tsx`): lunes a domingo **más el lunes siguiente** (tarjeta punteada, día 7 en pantalla: se guarda en el plan de la semana que viene, día 0, así al pasar de semana ya está cargado; "Copiar semana anterior" respeta ese lunes), varias actividades por día (tipo, título, km, minutos, intensidad, indicaciones) y una nota de la semana.
   - **Copiar semana anterior** (reemplaza, con confirmación), agregar desde **plantilla** o libre, **guardar como plantilla**, vaciar la semana.
   - El plan (`week_plans`) se crea recién con la primera actividad o la nota. Si se edita un plan ya enviado, vuelve a "sin enviar".
-- **Cargar actividades como en WhatsApp** (`components/activity-dialog.tsx`): una caja de texto ("60' de bici ritmo medio"; primera línea = título, el resto = indicaciones). `lib/parse.ts` deduce tipo, km, minutos e intensidad mientras no se cambien a mano. Con tramos ("3k z2 1k z3 2k z3…") la distancia es la suma y la intensidad queda "8k Z2 · 6k Z3" (`extractSegments`/`formatSegments`/`parseSegments`; se editan como filas «Km a cada intensidad»); si empieza con un total ("15k de running donde metés 5k…"), vale el total. Las reglas se probaron con mensajes reales del entrenador: si se tocan, volver a probar con frases como "Martes km" (= clase del grupo), "8k Running a z2", "ritmo 4'30''" (es ritmo, no minutos).
+- **Cargar actividades como en WhatsApp** (`components/activity-dialog.tsx`): una caja de texto ("60' de bici ritmo medio"; primera línea = título, el resto = indicaciones). `lib/parse.ts` deduce tipo, km, minutos e intensidad mientras no se cambien a mano. Con tramos ("3k z2 1k z3 2k z3…") la distancia es la suma y la intensidad guarda cada tramo **en orden, sin agrupar** ("3k Z2 · 1k Z3 · 1k Z2 · 2k Z3…": el entrenador intercala ritmos) (`extractSegments`/`formatSegments`/`parseSegments`; se editan como filas «Km a cada intensidad»); si empieza con un total ("15k de running donde metés 5k…"), vale el total. Las reglas se probaron con mensajes reales del entrenador: si se tocan, volver a probar con frases como "Martes km" (= clase del grupo), "8k Running a z2", "ritmo 4'30''" (es ritmo, no minutos).
 - **Enviar por WhatsApp**: `buildPlanMessage` (`lib/helpers.ts`). Estilo **simple** (por defecto, como escribe él): saludo y charla de ese envío, frase antes de los días, una línea por día con viñeta, día en negrita y punto final automático ("- *Martes*: 60' de bici ritmo medio.", "- *Sábado*: Descanso.", los días que ya pasaron en pasado: "- *Lunes*: Tenías natación."; las indicaciones van debajo, con sangría), **de lunes a lunes** (el lunes siguiente sale del plan de la semana que viene), nota, indicaciones opcionales, objetivo y una despedida elegida entre varias. Estilo **detallado**: fecha, emoji y km por día. Km/min/intensidad se agregan solo si el texto no habla ya de distancia, tiempo o intensidad (`mentions`, `extraSummary`). Abre `wa.me` con el texto (sin API) y marca el plan como enviado.
 - **Plantillas** (`/plantillas`): entrenamientos que se usan seguido. Cambiarlas no toca los planes ya armados (se copian los valores).
 - **Ajustes** (`/ajustes`): estilo del mensaje, saludo, frase antes de los días, despedidas (una por línea) con `{nombre}` y `{semana}`, firma, código de país (598 por defecto: `099 123 456` → `59899123456`), apariencia (sistema/claro/oscuro).
@@ -24,12 +24,12 @@ Publicada en **https://km-running-app.vercel.app** (Vercel publica solo cada pus
   - Dos tipos de notas: `athletes.notes` (internas, solo el entrenador) y `athletes.athlete_notes` (las ve el alumno; opcionales en el mensaje).
   - El alumno **nunca lee la tabla `athletes`** (tiene las notas internas): usa `my_profile()`. Lee sus `week_plans`, `plan_items` y `goals` por RLS (`my_athlete_id()`). Las funciones del alumno están en `lib/account.ts`; sus pantallas son `pages/athlete-week.tsx` y `pages/athlete-profile.tsx` con `ATHLETE_NAV`.
   - En modo demo siempre se entra como entrenador.
+- **Lo que hizo el alumno** (v0.6): en «Mi semana», cada actividad de hoy o días anteriores muestra «¿La hiciste?». `components/report.tsx` (`ReportDialog`): «La hice» (cómo se sintió 1–5 `FEELINGS`, km, minutos, comentario) o «No la hice» (motivo `SKIP_REASONS` + comentario). Se guarda en `plan_items` (`completed`, `feeling`, `skip_reason`, `done_km`, `done_min`, `feedback`, `reported_at`) con la RPC `report_item` (security definer, solo actividades propias; el alumno **no** tiene política de update en `plan_items`). El entrenador lo ve en el plan (`ReportLine`) y en la ficha ("3 de 4 hechas · 1 sin hacer"). Al crear actividades usar `...NO_REPORT`.
 - **Modo demo**: sin variables de Supabase la app guarda todo en `localStorage` (`lib/db.ts`, `demoDb`), con un aviso "Demo". Ajustes → "Cargar datos de ejemplo" (`lib/seed.ts`).
 
 ## Próximas etapas (cuentas de alumnos)
 
-2. El alumno marca lo que hizo (`plan_items.completed`, `feedback`: km, tiempo, esfuerzo, comentario). Hay que agregar una política de update acotada a esas columnas.
-3. Gráficas de progreso. 4. Notificaciones push (Web Push; en iPhone requiere la app en la pantalla de inicio). 5. Google y Strava.
+3. Gráficas de progreso (planificado vs. hecho, ya están los datos). 4. Notificaciones push (Web Push; en iPhone requiere la app en la pantalla de inicio). 5. Google y Strava.
 
 ## Stack
 
@@ -50,7 +50,7 @@ Publicada en **https://km-running-app.vercel.app** (Vercel publica solo cada pus
 supabase/schema.sql      tablas, RLS, grants (proyecto nuevo)
 supabase/permisos.sql    grants para un proyecto que ya tenía las tablas
 supabase/ajustes.sql     tabla coach_settings (v0.3) para un proyecto existente
-supabase/alumnos.sql     cuentas de alumnos (v0.4) para un proyecto existente; se puede re-ejecutar
+supabase/alumnos.sql     cuentas de alumnos (v0.4–0.6) para un proyecto existente; se puede re-ejecutar
 src/lib/db.ts            capa de datos: Supabase o demo en localStorage (misma interfaz Db)
 src/lib/helpers.ts       fechas (lunes = día 0), tipos de actividad, WhatsApp, ajustes locales, tema
 src/lib/parse.ts         texto libre → tipo, km, minutos, intensidad

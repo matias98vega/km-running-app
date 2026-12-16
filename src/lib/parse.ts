@@ -69,20 +69,18 @@ const niceIntensity = (v: string) => {
   return /^z/i.test(t) ? t.toUpperCase().replace(/\s+/g, '') : t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-/** Tramos "km a tal intensidad", sumados por intensidad: "3k z2 1k z3 1k z2" → 4k Z2, 1k Z3. Solo si son tramos (no un total). */
+/** Tramos "km a tal intensidad", en orden (se intercalan): "3k z2 1k z3 1k z2" → 3k Z2, 1k Z3, 1k Z2. Solo si son tramos (no un total). */
 export function extractSegments(text: string): Segment[] {
   const t = plain(text);
   const all = [...t.matchAll(KM_ALL)];
   if (all.length < 2 || /^\s*(de|en)\b/.test(t.slice(all[0].index! + all[0][0].length))) return [];
-  const byIntensity = new Map<string, number>();
-  for (const m of t.matchAll(SEGMENT)) {
-    const key = niceIntensity(m[2].replace(/^(suave|fuerte|rapido|lento)s$/, '$1').replace(/^rapido$/, 'rápido'));
-    byIntensity.set(key, (byIntensity.get(key) ?? 0) + toNum(m[1]));
-  }
-  return [...byIntensity].map(([intensity, km]) => ({ km: Math.round(km * 10) / 10, intensity }));
+  return [...t.matchAll(SEGMENT)].map((m) => ({
+    km: toNum(m[1]),
+    intensity: niceIntensity(m[2].replace(/^(suave|fuerte|rapido|lento)s$/, '$1').replace(/^rapido$/, 'rápido')),
+  }));
 }
 
-/** Tramos → texto de intensidad: "8k Z2 · 6k Z3". Con uno solo, solo la intensidad. */
+/** Tramos → texto de intensidad: "3k Z2 · 1k Z3 · 1k Z2". Con uno solo, solo la intensidad. */
 export function formatSegments(segments: Segment[]): string | null {
   const ok = segments.filter((s) => s.intensity.trim());
   if (ok.length === 0) return null;

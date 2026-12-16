@@ -2,7 +2,7 @@
 // Todo lo del alumno pasa por funciones de Supabase (supabase/alumnos.sql) que verifican
 // de quién es cada cosa; el alumno nunca lee la tabla athletes completa.
 import { supabase } from './db';
-import type { Sport } from './types';
+import type { PlanItem, Sport } from './types';
 
 export type Role = 'coach' | 'athlete' | 'none';
 
@@ -46,6 +46,30 @@ export async function inviteInfo(code: string): Promise<{ first_name: string; co
 export async function claimInvite(code: string): Promise<void> {
   const { error } = await sb().rpc('claim_invite', { p_code: code });
   if (error) throw new Error(error.message);
+}
+
+export interface Report {
+  completed: boolean | null;
+  feeling: number | null;
+  skip_reason: string | null;
+  feedback: string | null;
+  done_km: number | null;
+  done_min: number | null;
+}
+
+/** El alumno cuenta cómo le fue con una actividad (completed null = borrar lo que había dicho). */
+export async function reportItem(itemId: string, r: Report): Promise<PlanItem> {
+  const { data, error } = await sb().rpc('report_item', {
+    p_item: itemId,
+    p_completed: r.completed,
+    p_feeling: r.feeling,
+    p_reason: r.skip_reason,
+    p_feedback: r.feedback,
+    p_km: r.done_km,
+    p_min: r.done_min,
+  });
+  if (error) throw new Error(error.message);
+  return (data as PlanItem[])[0];
 }
 
 /** Código de invitación: 8 letras y números fáciles de leer (sin 0/O, 1/I/L). */
