@@ -169,7 +169,7 @@ const lowerFirst = (t: string) => (/^\p{Lu}\p{Ll}/u.test(t) ? t.charAt(0).toLowe
 
 /** Una actividad como la escribe el entrenador: el texto y, si no lo dice ya, km, minutos e intensidad. */
 export function itemText(it: PlanItem) {
-  return [lowerFirst(it.title.trim()), ...unsaid(it, (m) => `${m}'`)].join(', ');
+  return [lowerFirst(it.title.trim().replace(/[ \t]+/g, ' ')), ...unsaid(it, (m) => `${m}'`)].join(', ');
 }
 
 /** Resumen para las tarjetas: solo lo que el título o las indicaciones no dicen ya. */
@@ -187,13 +187,16 @@ function unsaid(it: PlanItem, minutes: (m: number) => string) {
 
 const sorted = (items: PlanItem[], day: number) => items.filter((i) => i.day === day).sort((a, b) => a.position - b.position);
 
-/** Días al estilo del entrenador: "Martes 60' de bici ritmo medio". Lo que ya pasó, en pasado: "Lunes tenías natación". */
+const capFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Punto final, salvo que ya termine en signo o en emoji. */
+const withPeriod = (t: string) => (/[.!?…:;,)]$|\p{Extended_Pictographic}\uFE0F?$/u.test(t) ? t : `${t}.`);
+
+/** Días al estilo del entrenador: "- *Martes*: 60' de bici ritmo medio." Lo que ya pasó, en pasado: "- *Lunes*: Tenías natación." */
 function simpleDay(name: string, dayItems: PlanItem[], past: boolean): string[] {
-  if (dayItems.length === 0) return [`${name} ${past ? 'tenías ' : ''}descanso`];
-  const parts = dayItems.map(itemText);
+  const parts = dayItems.length ? dayItems.map(itemText) : ['descanso'];
   const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
   const notes = dayItems.map((i) => i.notes?.trim()).filter((n): n is string => !!n);
-  return [`${name} ${past ? 'tenías ' : ''}${joined}`, ...notes];
+  return [`- *${name}*: ${withPeriod(capFirst(`${past ? 'tenías ' : ''}${joined}`))}`, ...notes.flatMap((n) => n.split('\n').map((l) => `   ${l.trim().replace(/[ \t]+/g, ' ')}`))];
 }
 
 function detailedDay(label: string, dayItems: PlanItem[]): string[] {
@@ -239,7 +242,7 @@ export function buildPlanMessage(opts: {
 
   block(opts.chat ?? fill(settings.greeting));
   if (settings.intro.trim()) lines.push(fill(settings.intro.trim()));
-  if (!simple && settings.intro.trim()) lines.push('');
+  if (settings.intro.trim()) lines.push('');
 
   for (let day = 0; day < 7; day++) {
     const iso = addDays(weekStart, day);

@@ -22,7 +22,7 @@ import { useAsync } from '@/hooks/use-async';
 import { db } from '@/lib/db';
 import { DAYS, addDays, buildPlanMessage, closingOptions, extraSummary, fillGreeting, countdown, fromISO, getSettings, mondayOf, nextGoal, planStatus, waLink, waNumber, weekLabel } from '@/lib/helpers';
 import type { PlanItem, WeekPlan } from '@/lib/types';
-import { errorMessage } from '@/lib/utils';
+import { cn, errorMessage } from '@/lib/utils';
 import { STATUS, WeekNav } from './week';
 
 type SendOptions = { chat: string; closing: string; withNotes: boolean; withNextMonday: boolean };
@@ -50,31 +50,40 @@ export function PlanPage() {
       // el entrenador manda de lunes a lunes: el lunes de la semana siguiente va al final del mensaje
       nextPlans[0] ? db.list('plan_items', { plan_id: nextPlans[0].id, day: 0 }) : Promise.resolve([]),
     ]);
-    return { athlete, plan: plan as WeekPlan | null, items, templates: templates.sort((a, b) => a.name.localeCompare(b.name, 'es')), goals, prevItems, nextMonday };
+    const nextPlan: WeekPlan | null = nextPlans[0] ?? null;
+    return { athlete, plan: plan as WeekPlan | null, items, templates: templates.sort((a, b) => a.name.localeCompare(b.name, 'es')), goals, prevItems, nextPlan, nextMonday };
   }, [athleteId, week]);
 
   if (loading && !data) return <Page><PageSkeleton rows={5} /></Page>;
   if (!data?.athlete) return <Page><p className="text-sm text-muted-foreground">Ese alumno no existe.</p></Page>;
-  const { athlete, plan, items, templates, goals, prevItems, nextMonday } = data;
+  const { athlete, plan, items, templates, goals, prevItems, nextPlan, nextMonday } = data;
   const patch = (p: Partial<typeof data>) => setData({ ...data, ...p });
 
   /** El plan se crea recién cuando se carga la primera actividad o la nota. */
   const ensurePlan = async (): Promise<WeekPlan> => plan ?? (await db.insert('week_plans', [{ athlete_id: athleteId, week_start: week, notes: null, sent_at: null }]))[0];
+  /** "Lunes siguiente" (día 7 en pantalla) se guarda en el plan de la semana que viene, día 0. */
+  const ensureNextPlan = async (): Promise<WeekPlan> => nextPlan ?? (await db.insert('week_plans', [{ athlete_id: athleteId, week_start: addDays(week, 7), notes: null, sent_at: null }]))[0];
 
   /** Si el plan ya se había enviado y se cambia, vuelve a "sin enviar". */
   const unsend = async (p: WeekPlan) => (p.sent_at ? db.update('week_plans', p.id, { sent_at: null }) : p);
+  const isNext = (it: PlanItem) => nextMonday.some((x) => x.id === it.id);
 
   async function saveItem(day: number, w: WorkoutDraft, existing?: PlanItem) {
     try {
-      const p = await unsend(await ensurePlan());
-      const position = existing && existing.day === day ? existing.position : items.filter((i) => i.day === day).length;
-      if (existing) {
-        const upd = await db.update('plan_items', existing.id, { ...w, day, position });
-        patch({ plan: p, items: items.map((x) => (x.id === upd.id ? upd : x)) });
-      } else {
-        const [it] = await db.insert('plan_items', [{ ...w, plan_id: p.id, day, position, completed: null, feedback: null }]);
-        patch({ plan: p, items: [...items, it] });
-      }
+      const toNext = day === 7;
+      const target = await unsend(toNext ? await ensureNextPlan() : await ensurePlan());
+      const realDay = toNext ? 0 : day;
+      const others = (toNext ? nextMonday : items).filter((i) => i.day === realDay && i.id !== existing?.id);
+      const position = existing && existing.plan_id === target.id && existing.day === realDay ? existing.position : others.length;
+      const saved = existing
+        ? await db.update('plan_items', existing.id, { ...w, day: realDay, position, plan_id: target.id })
+        : (await db.insert('plan_items', [{ ...w, plan_id: target.id, day: realDay, position, completed: null, feedback: null }]))[0];
+      const keep = (list: PlanItem[]) => list.filter((x) => x.id !== saved.id);
+      patch({
+        ...(toNext ? { nextPlan: target } : { plan: target }),
+        items: toNext ? keep(items) : [...keep(items), saved],
+        nextMonday: toNext ? [...keep(nextMonday), saved] : keep(nextMonday),
+      });
       setEditing(null);
     } catch (e) {
       toast.error(errorMessage(e));
@@ -83,21 +92,29 @@ export function PlanPage() {
 
   async function removeItem(it: PlanItem) {
     await db.remove('plan_items', it.id);
-    const p = plan ? await unsend(plan) : plan;
-    patch({ plan: p, items: items.filter((x) => x.id !== it.id) });
+    if (isNext(it)) {
+      patch({ nextPlan: nextPlan ? await unsend(nextPlan) : nextPlan, nextMonday: nextMonday.filter((x) => x.id !== it.id) });
+    } else {
+      patch({ plan: plan ? await unsend(plan) : plan, items: items.filter((x) => x.id !== it.id) });
+    }
     setEditing(null);
     toast.success('Actividad eliminada');
   }
 
   async function copyPrevious() {
-    if (items.length > 0 && !(await confirm({ title: '¿Reemplazar esta semana?', description: 'Se borran las actividades cargadas y se copian las de la semana anterior.', action: 'Reemplazar' }))) return;
+    // si el lunes ya vino cargado (el "lunes siguiente" de la semana pasada), se respeta
+    const keepMonday = items.some((i) => i.day === 0);
+    const replaced = items.filter((i) => !keepMonday || i.day > 0);
+    if (replaced.length > 0 && !(await confirm({ title: '¿Reemplazar esta semana?', description: keepMonday ? 'Se borran las actividades de martes a domingo y se copian las de la semana anterior. El lunes queda como está.' : 'Se borran las actividades cargadas y se copian las de la semana anterior.', action: 'Reemplazar' }))) return;
     const p = await unsend(await ensurePlan());
-    await db.removeWhere('plan_items', { plan_id: p.id });
-    const copied = await db.insert(
+    for (const it of replaced) await db.remove('plan_items', it.id);
+    const toCopy = prevItems.filter((i) => !keepMonday || i.day > 0);
+    const copied = toCopy.length === 0 ? [] : await db.insert(
       'plan_items',
-      prevItems.map(({ day, position, type, title, distance_km, duration_min, intensity, notes }) => ({ plan_id: p.id, day, position, type, title, distance_km, duration_min, intensity, notes, completed: null, feedback: null })),
+      toCopy
+        .map(({ day, position, type, title, distance_km, duration_min, intensity, notes }) => ({ plan_id: p.id, day, position, type, title, distance_km, duration_min, intensity, notes, completed: null, feedback: null })),
     );
-    patch({ plan: p, items: copied });
+    patch({ plan: p, items: [...items.filter((i) => !replaced.includes(i)), ...copied] });
     toast.success(`Se copiaron ${copied.length} actividades de la semana anterior`);
   }
 
@@ -190,22 +207,26 @@ export function PlanPage() {
         </button>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        {DAYS.map((name, day) => {
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {[...DAYS, 'Lunes'].map((name, day) => {
           const date = fromISO(addDays(week, day));
-          const dayItems = items.filter((i) => i.day === day).sort((a, b) => a.position - b.position);
+          const next = day === 7;
+          const dayItems = (next ? nextMonday : items).filter((i) => i.day === (next ? 0 : day)).sort((a, b) => a.position - b.position);
           return (
-            <Card key={day} className="gap-2 py-3">
-              <div className="flex items-center justify-between pr-2 pl-4">
-                <span className="text-sm font-semibold">
+            <Card key={day} className={cn('gap-2 py-3', next && 'border-dashed')}>
+              <div className="flex items-center justify-between gap-2 pr-2 pl-4">
+                <span className="min-w-0 truncate text-sm font-semibold">
                   {name} <span className="font-normal text-muted-foreground">{date.getDate()}</span>
+                  {next && <span className="font-normal text-muted-foreground"> · semana que viene</span>}
                 </span>
-                <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setEditing({ day })}>
+                <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground" onClick={() => setEditing({ day })}>
                   <PlusIcon /> Agregar
                 </Button>
               </div>
               <div className="flex flex-col gap-1 px-2">
-                {dayItems.length === 0 ? (
+                {dayItems.length === 0 && next ? (
+                  <span className="px-2 pb-1 text-sm text-muted-foreground">Va al final del mensaje y queda cargado en la semana que viene.</span>
+                ) : dayItems.length === 0 ? (
                   <span className="flex items-center gap-2 px-2 pb-1 text-sm text-muted-foreground">
                     <MoonIcon className="size-4" /> Descanso
                   </span>
@@ -216,7 +237,7 @@ export function PlanPage() {
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-sm font-medium">{it.title}</span>
                         {extraSummary(it) && <span className="text-xs text-muted-foreground">{extraSummary(it)}</span>}
-                        {it.notes && <span className="line-clamp-2 text-xs text-muted-foreground italic">{it.notes}</span>}
+                        {it.notes && <span className="line-clamp-4 text-xs whitespace-pre-line text-muted-foreground italic">{it.notes}</span>}
                       </span>
                     </button>
                   ))

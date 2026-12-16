@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookmarkPlusIcon, ChevronDownIcon, Trash2Icon, WandSparklesIcon } from 'lucide-react';
+import { BookmarkPlusIcon, ChevronDownIcon, PlusIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,11 +9,13 @@ import { Textarea } from '@/components/ui/textarea';
 import type { WorkoutDraft } from '@/components/workout-form';
 import { ACTIVITY_TYPES, DAYS, activityOf, workoutSummary } from '@/lib/helpers';
 import { activityIcon } from '@/lib/icons';
-import { detectType, extractIntensity, extractKm, extractMin, joinText, splitText } from '@/lib/parse';
+import { detectType, extractIntensity, extractKm, extractMin, extractSegments, formatSegments, joinText, parseSegments, splitText, type Segment } from '@/lib/parse';
 import type { PlanItem, WorkoutTemplate } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
+/** day: 0 = lunes … 6 = domingo; 7 = lunes de la semana siguiente. */
 export type Editing = { day: number; item?: PlanItem };
+const dayLabel = (d: number) => (d === 7 ? 'Lunes siguiente' : DAYS[d]);
 
 type Fields = Pick<WorkoutDraft, 'distance_km' | 'duration_min' | 'intensity'>;
 const NO_FIELDS: Fields = { distance_km: null, duration_min: null, intensity: null };
@@ -48,6 +50,8 @@ export function ActivityDialog({
   const [typeTouched, setTypeTouched] = React.useState(false);
   const [fields, setFields] = React.useState<Fields>(NO_FIELDS);
   const [fieldsTouched, setFieldsTouched] = React.useState(false);
+  /** Tramos "km a tal intensidad" (2 o más); con uno solo se usa el campo de intensidad. */
+  const [segments, setSegments] = React.useState<Segment[]>([]);
   const [more, setMore] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
@@ -60,13 +64,17 @@ export function ActivityDialog({
     setTypeTouched(!!it);
     setFields(it ? { distance_km: it.distance_km, duration_min: it.duration_min, intensity: it.intensity } : NO_FIELDS);
     setFieldsTouched(!!it);
+    setSegments(parseSegments(it?.intensity ?? null));
     setMore(false);
   }, [editing]);
 
   function write(v: string) {
     setText(v);
     if (!typeTouched) setType(v.trim() ? detectType(v) : 'otro');
-    if (!fieldsTouched) setFields({ distance_km: extractKm(v), duration_min: extractMin(v), intensity: extractIntensity(v) });
+    if (!fieldsTouched) {
+      setFields({ distance_km: extractKm(v), duration_min: extractMin(v), intensity: extractIntensity(v) });
+      setSegments(extractSegments(v));
+    }
   }
 
   function applyTemplate(t: WorkoutTemplate) {
@@ -74,7 +82,21 @@ export function ActivityDialog({
     setType(t.type);
     setTypeTouched(true);
     setFields({ distance_km: t.distance_km, duration_min: t.duration_min, intensity: t.intensity });
+    setSegments(parseSegments(t.intensity));
     setFieldsTouched(true);
+  }
+
+  /** Cambiar los tramos: la intensidad pasa a "8k Z2 · 6k Z3" y la distancia es la suma. */
+  function changeSegments(next: Segment[]) {
+    setFieldsTouched(true);
+    if (next.length < 2) {
+      setSegments([]);
+      setFields((f) => ({ ...f, intensity: next[0]?.intensity.trim() || null }));
+      return;
+    }
+    setSegments(next);
+    const total = next.reduce((sum, x) => sum + (x.km ?? 0), 0);
+    setFields((f) => ({ ...f, intensity: formatSegments(next), distance_km: total ? Math.round(total * 10) / 10 : f.distance_km }));
   }
 
   const draft = (): WorkoutDraft => {
@@ -105,7 +127,7 @@ export function ActivityDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{isNew ? `Agregar al ${DAYS[editing.day].toLowerCase()}` : 'Editar actividad'}</DialogTitle>
+            <DialogTitle>{isNew ? `Agregar al ${dayLabel(editing.day).toLowerCase()}` : 'Editar actividad'}</DialogTitle>
             <DialogDescription>Escribilo como en WhatsApp. La primera línea es el título; abajo, las indicaciones.</DialogDescription>
           </DialogHeader>
 
@@ -144,9 +166,9 @@ export function ActivityDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {DAYS.map((d, i) => (
-                      <SelectItem key={d} value={String(i)}>
-                        {d}
+                    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                      <SelectItem key={i} value={String(i)}>
+                        {dayLabel(i)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -201,9 +223,48 @@ export function ActivityDialog({
                         <Input id="w-min" inputMode="numeric" value={fields.duration_min ?? ''} onChange={(e) => setField('duration_min', num(e.target.value))} />
                       </Field>
                     </div>
-                    <Field label="Intensidad o ritmo" htmlFor="w-int">
-                      <Input id="w-int" placeholder="Z2, ritmo medio, carga baja…" value={fields.intensity ?? ''} onChange={(e) => setField('intensity', e.target.value.trim() ? e.target.value : null)} />
-                    </Field>
+                    {segments.length < 2 ? (
+                      <Field label="Intensidad o ritmo" htmlFor="w-int">
+                        <Input id="w-int" placeholder="Z2, ritmo medio, carga baja…" value={fields.intensity ?? ''} onChange={(e) => setField('intensity', e.target.value.trim() ? e.target.value : null)} />
+                      </Field>
+                    ) : (
+                      <div className="flex min-w-0 flex-col gap-2">
+                        <span className="text-sm font-medium">Km a cada intensidad</span>
+                        {segments.map((seg, i) => (
+                          <div key={i} className="flex min-w-0 items-center gap-2">
+                            <Input
+                              aria-label={`Km del tramo ${i + 1}`}
+                              inputMode="decimal"
+                              className="w-16 shrink-0"
+                              placeholder="km"
+                              value={seg.km ?? ''}
+                              onChange={(e) => changeSegments(segments.map((x, j) => (j === i ? { ...x, km: num(e.target.value) } : x)))}
+                            />
+                            <Input
+                              aria-label={`Intensidad del tramo ${i + 1}`}
+                              className="min-w-0 flex-1"
+                              placeholder="Z2, ritmo medio…"
+                              value={seg.intensity}
+                              onChange={(e) => changeSegments(segments.map((x, j) => (j === i ? { ...x, intensity: e.target.value } : x)))}
+                            />
+                            <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Quitar tramo" onClick={() => changeSegments(segments.filter((_, j) => j !== i))}>
+                              <XIcon />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={() =>
+                        changeSegments(segments.length < 2 ? [{ km: fields.distance_km, intensity: fields.intensity ?? '' }, { km: null, intensity: '' }] : [...segments, { km: null, intensity: '' }])
+                      }
+                    >
+                      <PlusIcon /> {segments.length < 2 ? 'Km a otra intensidad' : 'Agregar tramo'}
+                    </Button>
                   </div>
                 )}
               </div>
