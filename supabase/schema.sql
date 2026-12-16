@@ -257,3 +257,7 @@ revoke all on function is_coach(), my_athlete_id(), my_role(), my_profile(), cla
 grant execute on function is_coach(), my_athlete_id(), my_role(), my_profile(), claim_invite(text) to authenticated;
 revoke all on function invite_info(text) from public;
 grant execute on function invite_info(text) to anon, authenticated;
+
+-- v0.5: estilo del mensaje y frase antes de los días
+alter table coach_settings add column if not exists intro text not null default 'Vamos con tu planificación semanal 💪';
+alter table coach_settings add column if not exists message_style text not null default 'simple';

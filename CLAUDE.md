@@ -13,9 +13,10 @@ Publicada en **https://km-running-app.vercel.app** (Vercel publica solo cada pus
 - **Plan semanal** (`/plan/:athleteId/:week`, `pages/plan.tsx`): lunes a domingo, varias actividades por día (tipo, título, km, minutos, intensidad, indicaciones) y una nota de la semana.
   - **Copiar semana anterior** (reemplaza, con confirmación), agregar desde **plantilla** o libre, **guardar como plantilla**, vaciar la semana.
   - El plan (`week_plans`) se crea recién con la primera actividad o la nota. Si se edita un plan ya enviado, vuelve a "sin enviar".
-- **Enviar por WhatsApp**: `buildPlanMessage` (`lib/helpers.ts`) arma el texto con emojis por día, la nota y el próximo objetivo con cuenta regresiva. Vista previa con formato de WhatsApp (*negrita*, _cursiva_) o edición del texto. Abre `wa.me` con el texto (sin API) y marca el plan como enviado.
+- **Cargar actividades como en WhatsApp** (`components/activity-dialog.tsx`): una caja de texto ("60' de bici ritmo medio"; primera línea = título, el resto = indicaciones). `lib/parse.ts` deduce tipo, km, minutos e intensidad mientras no se cambien a mano. Las reglas se probaron con mensajes reales del entrenador: si se tocan, volver a probar con frases como "Martes km" (= clase del grupo), "8k Running a z2", "ritmo 4'30''" (es ritmo, no minutos).
+- **Enviar por WhatsApp**: `buildPlanMessage` (`lib/helpers.ts`). Estilo **simple** (por defecto, como escribe él): saludo y charla de ese envío, frase antes de los días, una línea por día ("Martes 60' de bici…", "Sábado descanso", los días que ya pasaron en pasado: "Lunes tenías natación"), **de lunes a lunes** (el lunes siguiente sale del plan de la semana que viene), nota, indicaciones opcionales, objetivo y una despedida elegida entre varias. Estilo **detallado**: fecha, emoji y km por día. Km/min/intensidad se agregan solo si el texto no los dice (`mentions`, `extraSummary`). Abre `wa.me` con el texto (sin API) y marca el plan como enviado.
 - **Plantillas** (`/plantillas`): entrenamientos que se usan seguido. Cambiarlas no toca los planes ya armados (se copian los valores).
-- **Ajustes** (`/ajustes`): saludo y despedida con `{nombre}` y `{semana}`, firma, código de país (598 por defecto: `099 123 456` → `59899123456`), apariencia (sistema/claro/oscuro).
+- **Ajustes** (`/ajustes`): estilo del mensaje, saludo, frase antes de los días, despedidas (una por línea) con `{nombre}` y `{semana}`, firma, código de país (598 por defecto: `099 123 456` → `59899123456`), apariencia (sistema/claro/oscuro).
   - Los textos se guardan en Supabase (`coach_settings`, `lib/settings-sync.ts`) y además en una copia local que la app lee de forma sincrónica (`getSettings`). Al entrar se bajan (máx. 3 s; sin conexión se usan los locales) y al guardar se suben. **La apariencia es de cada dispositivo** (solo localStorage).
 - **Cuentas** (v0.4, `supabase/alumnos.sql`): tabla `coaches` = quién es entrenador (`is_coach()`); el alumno se vincula con `athletes.user_id`. `my_role()` decide qué app se muestra (`App.tsx`: entrenador, alumno o «cuenta no vinculada»).
   - Invitación: la ficha del alumno (`components/account-card.tsx`) genera `athletes.invite_code` y manda `/unirme/:code` por WhatsApp (`pages/join.tsx`: crear cuenta o entrar, y `claim_invite`). El código se borra al usarse.
@@ -52,6 +53,7 @@ supabase/ajustes.sql     tabla coach_settings (v0.3) para un proyecto existente
 supabase/alumnos.sql     cuentas de alumnos (v0.4) para un proyecto existente; se puede re-ejecutar
 src/lib/db.ts            capa de datos: Supabase o demo en localStorage (misma interfaz Db)
 src/lib/helpers.ts       fechas (lunes = día 0), tipos de actividad, WhatsApp, ajustes locales, tema
+src/lib/parse.ts         texto libre → tipo, km, minutos, intensidad
 src/lib/settings-sync.ts ajustes del mensaje ↔ Supabase
 src/lib/types.ts         tipos de las filas (TableMap)
 src/lib/account.ts       roles, perfil del alumno, invitaciones (RPC de alumnos.sql)

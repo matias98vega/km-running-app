@@ -37,4 +37,24 @@ export async function seedDemo() {
     { ...base, day: 3, position: 1, type: 'fuerza', title: 'Fuerza tren inferior', distance_km: null, duration_min: 30, intensity: null, notes: null },
     { ...base, day: 5, position: 0, type: 'fondo', title: 'Fondo largo', distance_km: 14, duration_min: null, intensity: 'Z2', notes: 'Rambla' },
   ]);
+
+  // Martín: escrito como en WhatsApp, de lunes a lunes (el lunes siguiente está en la semana que viene)
+  const [cur, next] = await db.insert('week_plans', [
+    { athlete_id: martin.id, week_start: monday, notes: null, sent_at: null },
+    { athlete_id: martin.id, week_start: addDays(monday, 7), notes: null, sent_at: null },
+  ]);
+  const free = (plan_id: string, day: number, position: number, type: string, title: string, extra: Partial<{ distance_km: number; duration_min: number; intensity: string; notes: string }> = {}) => ({
+    plan_id, day, position, type, title, distance_km: null, duration_min: null, intensity: null, notes: null, completed: null, feedback: null, ...extra,
+  });
+  await db.insert('plan_items', [
+    free(cur.id, 0, 0, 'natacion', 'Natación'),
+    free(cur.id, 0, 1, 'fuerza', 'Gim carga baja', { intensity: 'Carga baja' }),
+    free(cur.id, 1, 0, 'bici', "35' bici spinning", { duration_min: 35 }),
+    free(cur.id, 2, 0, 'rodaje', '8k Running a z2 de limpieza', { distance_km: 8, intensity: 'Z2' }),
+    free(cur.id, 3, 0, 'natacion', 'Nado'),
+    free(cur.id, 3, 1, 'fuerza', 'Gim tren superior carga baja', { intensity: 'Carga baja' }),
+    free(cur.id, 4, 0, 'clase', 'Km'),
+    free(cur.id, 6, 0, 'pasadas', '15k de corrida continua ritmo z2', { distance_km: 15, intensity: 'Z2', notes: 'Con 3k en z3 divididos en 3x1, separados por 1k z2' }),
+    free(next.id, 0, 0, 'bici', 'Bici más natación ritmo medio a intenso'),
+  ]);
 }

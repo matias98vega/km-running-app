@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { BookmarkPlusIcon, InfoIcon, CopyIcon, MoonIcon, MoreHorizontalIcon, PencilLineIcon, PlusIcon, SendIcon, StickyNoteIcon, TargetIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
+import { InfoIcon, CopyIcon, MoonIcon, MoreHorizontalIcon, PencilLineIcon, PlusIcon, SendIcon, StickyNoteIcon, TargetIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { Field } from '@/components/field';
 import { Page, PageHeader } from '@/components/layout';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
-import { ActivityBadge, WorkoutFieldsForm, emptyWorkout, type WorkoutDraft } from '@/components/workout-form';
+import { ActivityDialog, type Editing } from '@/components/activity-dialog';
+import { ActivityBadge, type WorkoutDraft } from '@/components/workout-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -19,12 +20,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAsync } from '@/hooks/use-async';
 import { db } from '@/lib/db';
-import { DAYS, activityOf, addDays, buildPlanMessage, countdown, fromISO, getSettings, mondayOf, nextGoal, planStatus, waLink, waNumber, weekLabel, workoutSummary } from '@/lib/helpers';
-import type { PlanItem, WeekPlan, WorkoutTemplate } from '@/lib/types';
+import { DAYS, addDays, buildPlanMessage, closingOptions, extraSummary, fillGreeting, countdown, fromISO, getSettings, mondayOf, nextGoal, planStatus, waLink, waNumber, weekLabel } from '@/lib/helpers';
+import type { PlanItem, WeekPlan } from '@/lib/types';
 import { errorMessage } from '@/lib/utils';
 import { STATUS, WeekNav } from './week';
 
-type Editing = { day: number; item?: PlanItem };
+type SendOptions = { chat: string; closing: string; withNotes: boolean; withNextMonday: boolean };
 
 export function PlanPage() {
   const { athleteId = '', week = mondayOf() } = useParams();
@@ -34,24 +35,27 @@ export function PlanPage() {
   const [sendOpen, setSendOpen] = React.useState(false);
 
   const { data, loading, setData } = useAsync(async () => {
-    const [athlete, plans, templates, goals, prevPlans] = await Promise.all([
+    const [athlete, plans, templates, goals, prevPlans, nextPlans] = await Promise.all([
       db.get('athletes', athleteId),
       db.list('week_plans', { athlete_id: athleteId, week_start: week }),
       db.list('workout_templates'),
       db.list('goals', { athlete_id: athleteId, done: false }),
       db.list('week_plans', { athlete_id: athleteId, week_start: addDays(week, -7) }),
+      db.list('week_plans', { athlete_id: athleteId, week_start: addDays(week, 7) }),
     ]);
     const plan: WeekPlan | null = plans[0] ?? null;
-    const [items, prevItems] = await Promise.all([
+    const [items, prevItems, nextMonday] = await Promise.all([
       plan ? db.list('plan_items', { plan_id: plan.id }) : Promise.resolve([]),
       prevPlans[0] ? db.list('plan_items', { plan_id: prevPlans[0].id }) : Promise.resolve([]),
+      // el entrenador manda de lunes a lunes: el lunes de la semana siguiente va al final del mensaje
+      nextPlans[0] ? db.list('plan_items', { plan_id: nextPlans[0].id, day: 0 }) : Promise.resolve([]),
     ]);
-    return { athlete, plan: plan as WeekPlan | null, items, templates: templates.sort((a, b) => a.name.localeCompare(b.name, 'es')), goals, prevItems };
+    return { athlete, plan: plan as WeekPlan | null, items, templates: templates.sort((a, b) => a.name.localeCompare(b.name, 'es')), goals, prevItems, nextMonday };
   }, [athleteId, week]);
 
   if (loading && !data) return <Page><PageSkeleton rows={5} /></Page>;
   if (!data?.athlete) return <Page><p className="text-sm text-muted-foreground">Ese alumno no existe.</p></Page>;
-  const { athlete, plan, items, templates, goals, prevItems } = data;
+  const { athlete, plan, items, templates, goals, prevItems, nextMonday } = data;
   const patch = (p: Partial<typeof data>) => setData({ ...data, ...p });
 
   /** El plan se crea recién cuando se carga la primera actividad o la nota. */
@@ -211,7 +215,7 @@ export function PlanPage() {
                       <ActivityBadge type={it.type} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-sm font-medium">{it.title}</span>
-                        {workoutSummary(it) && <span className="text-xs text-muted-foreground">{workoutSummary(it)}</span>}
+                        {extraSummary(it) && <span className="text-xs text-muted-foreground">{extraSummary(it)}</span>}
                         {it.notes && <span className="line-clamp-2 text-xs text-muted-foreground italic">{it.notes}</span>}
                       </span>
                     </button>
@@ -246,9 +250,24 @@ export function PlanPage() {
       <SendDialog
         open={sendOpen}
         onClose={() => setSendOpen(false)}
-        build={(withAthleteNotes) =>
-          buildPlanMessage({ athlete, weekStart: week, items, planNotes: plan?.notes ?? null, goal, settings: getSettings(), withAthleteNotes, appUrl: athlete.user_id ? location.origin : null })
+        build={({ chat, closing, withNotes, withNextMonday }) =>
+          buildPlanMessage({
+            athlete,
+            weekStart: week,
+            items,
+            planNotes: plan?.notes ?? null,
+            goal,
+            settings: getSettings(),
+            chat,
+            closing,
+            nextMonday: withNextMonday ? nextMonday : null,
+            withAthleteNotes: withNotes,
+            appUrl: athlete.user_id ? location.origin : null,
+          })
         }
+        defaultChat={fillGreeting(getSettings().greeting, athlete.name, week)}
+        closings={closingOptions(getSettings())}
+        hasNextMonday={nextMonday.length > 0}
         athleteNotes={athlete.athlete_notes}
         phone={waNumber(athlete.phone, getSettings().countryCode)}
         athleteName={athlete.name}
@@ -261,120 +280,6 @@ export function PlanPage() {
     </Page>
   );
 }
-
-function ActivityDialog({
-  editing,
-  templates,
-  onClose,
-  onSave,
-  onDelete,
-  onSaveTemplate,
-}: {
-  editing: Editing | null;
-  templates: WorkoutTemplate[];
-  onClose: () => void;
-  onSave: (day: number, w: WorkoutDraft, existing?: PlanItem) => Promise<void>;
-  onDelete: (it: PlanItem) => void;
-  onSaveTemplate: (w: WorkoutDraft) => void;
-}) {
-  const [day, setDay] = React.useState(0);
-  const [draft, setDraft] = React.useState<WorkoutDraft | null>(null);
-  const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => {
-    if (!editing) return;
-    setDay(editing.day);
-    setDraft(editing.item ? { title: editing.item.title, type: editing.item.type, distance_km: editing.item.distance_km, duration_min: editing.item.duration_min, intensity: editing.item.intensity, notes: editing.item.notes } : null);
-  }, [editing]);
-
-  const finalDraft = (w: WorkoutDraft) => ({ ...w, title: w.title.trim() || activityOf(w.type).label });
-
-  return (
-    <Dialog open={!!editing} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        {editing && !draft ? (
-          // paso 1: elegir una plantilla o actividad libre
-          <div className="flex flex-col gap-5">
-            <DialogHeader>
-              <DialogTitle>Agregar al {DAYS[editing.day].toLowerCase()}</DialogTitle>
-              <DialogDescription>Elegí una plantilla o cargá una actividad libre.</DialogDescription>
-            </DialogHeader>
-            {templates.length > 0 && (
-              <div className="flex flex-col gap-1">
-                {templates.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setDraft({ title: t.name, type: t.type, distance_km: t.distance_km, duration_min: t.duration_min, intensity: t.intensity, notes: t.notes })}
-                    className="flex items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
-                  >
-                    <ActivityBadge type={t.type} />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-sm font-medium">{t.name}</span>
-                      {workoutSummary(t) && <span className="text-xs text-muted-foreground">{workoutSummary(t)}</span>}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <Button variant="outline" onClick={() => setDraft(emptyWorkout())}>
-              <PencilLineIcon /> Actividad libre
-            </Button>
-          </div>
-        ) : (
-          editing &&
-          draft && (
-            <form
-              className="flex flex-col gap-5"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setBusy(true);
-                await onSave(day, finalDraft(draft), editing.item);
-                setBusy(false);
-              }}
-            >
-              <DialogHeader>
-                <DialogTitle>{editing.item ? 'Editar actividad' : 'Nueva actividad'}</DialogTitle>
-                <DialogDescription>Así le llega al alumno en el mensaje.</DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-4">
-                <Field label="Día">
-                  <Select value={String(day)} onValueChange={(v) => setDay(Number(v))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DAYS.map((d, i) => (
-                        <SelectItem key={d} value={String(i)}>
-                          {d}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <WorkoutFieldsForm value={draft} onChange={setDraft} />
-              </div>
-              <DialogFooter className="sm:justify-between">
-                <div className="flex gap-2">
-                  {editing.item && (
-                    <Button type="button" variant="ghost" className="flex-1 text-destructive hover:text-destructive" onClick={() => onDelete(editing.item!)}>
-                      <Trash2Icon /> Eliminar
-                    </Button>
-                  )}
-                  <Button type="button" variant="ghost" className="flex-1" onClick={() => onSaveTemplate(finalDraft(draft))}>
-                    <BookmarkPlusIcon /> Guardar como plantilla
-                  </Button>
-                </div>
-                <Button type="submit" disabled={busy}>
-                  {editing.item ? 'Guardar' : 'Agregar'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 
 function NotesDialog({ open, initial, onClose, onSave }: { open: boolean; initial: string; onClose: () => void; onSave: (n: string) => Promise<void> }) {
   const [v, setV] = React.useState(initial);
@@ -404,57 +309,87 @@ function SendDialog({
   open,
   onClose,
   build,
+  defaultChat,
+  closings,
   athleteNotes,
+  hasNextMonday,
   phone,
   athleteName,
   onSent,
 }: {
   open: boolean;
   onClose: () => void;
-  build: (withAthleteNotes: boolean) => string;
+  build: (o: SendOptions) => string;
+  defaultChat: string;
+  closings: string[];
   athleteNotes: string | null;
+  hasNextMonday: boolean;
   phone: string | null;
   athleteName: string;
   onSent: () => void;
 }) {
+  const [chat, setChat] = React.useState(defaultChat);
+  const [closing, setClosing] = React.useState(closings[0] ?? '');
   const [withNotes, setWithNotes] = React.useState(false);
+  const [withNextMonday, setWithNextMonday] = React.useState(true);
   const [text, setText] = React.useState('');
   React.useEffect(() => {
-    if (open) setText(build(withNotes));
-  }, [open, withNotes]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!open) return;
+    setChat(defaultChat);
+    setClosing(closings[0] ?? '');
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // cada cambio de las partes vuelve a armar el mensaje
+  React.useEffect(() => {
+    if (open) setText(build({ chat, closing, withNotes, withNextMonday }));
+  }, [open, chat, closing, withNotes, withNextMonday]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Enviar plan a {athleteName.split(' ')[0]}</DialogTitle>
-          <DialogDescription>Revisá el mensaje. Se abre WhatsApp con el texto ya escrito y vos lo enviás.</DialogDescription>
+          <DialogDescription>Se abre WhatsApp con el texto ya escrito y vos lo enviás.</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="preview">
-          <TabsList className="w-full">
-            <TabsTrigger value="preview">Vista previa</TabsTrigger>
-            <TabsTrigger value="edit">Editar texto</TabsTrigger>
-          </TabsList>
-          <TabsContent value="preview">
-            <WhatsAppPreview text={text} className="max-h-[45dvh] max-w-none overflow-y-auto" />
-          </TabsContent>
-          <TabsContent value="edit">
-            <Textarea rows={14} className="max-h-[45dvh] font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
-          </TabsContent>
-        </Tabs>
-        {athleteNotes?.trim() && (
-          <label className="flex min-w-0 items-center justify-between gap-4 rounded-lg border p-3">
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-medium">Sumar sus indicaciones</span>
-              <span className="line-clamp-2 text-xs break-words text-muted-foreground">{athleteNotes}</span>
-            </span>
-            <Switch checked={withNotes} onCheckedChange={setWithNotes} />
-          </label>
-        )}
-        {!phone && (
-          <p className="flex gap-2 text-sm text-warning">
-            <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" /> No tiene celular cargado: WhatsApp te va a pedir elegir el contacto.
-          </p>
-        )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <Field label="Saludo y charla" htmlFor="send-chat" hint="Lo de esta semana: cómo le fue, la carrera, lo que quieras contarle.">
+            <Textarea id="send-chat" rows={3} value={chat} onChange={(e) => setChat(e.target.value)} />
+          </Field>
+          {closings.length > 1 && (
+            <Field label="Despedida">
+              <Select value={closing} onValueChange={setClosing}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {closings.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          {hasNextMonday && <SwitchRow label="Sumar el lunes que viene" hint="Del plan de la semana siguiente, como cierre." checked={withNextMonday} onChange={setWithNextMonday} />}
+          {athleteNotes?.trim() && <SwitchRow label="Sumar sus indicaciones" hint={athleteNotes} checked={withNotes} onChange={setWithNotes} />}
+          <Tabs defaultValue="preview" className="min-w-0">
+            <TabsList className="w-full">
+              <TabsTrigger value="preview">Vista previa</TabsTrigger>
+              <TabsTrigger value="edit">Editar texto</TabsTrigger>
+            </TabsList>
+            <TabsContent value="preview">
+              <WhatsAppPreview text={text} className="max-h-[45dvh] max-w-none overflow-y-auto" />
+            </TabsContent>
+            <TabsContent value="edit">
+              <Textarea rows={14} className="max-h-[45dvh] font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+            </TabsContent>
+          </Tabs>
+          {!phone && (
+            <p className="flex gap-2 text-sm text-warning">
+              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" /> No tiene celular cargado: WhatsApp te va a pedir elegir el contacto.
+            </p>
+          )}
+        </div>
         <DialogFooter>
           <Button
             variant="outline"
@@ -491,5 +426,17 @@ function SendDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SwitchRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-w-0 items-center justify-between gap-4 rounded-lg border p-3">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-medium">{label}</span>
+        <span className="line-clamp-2 text-xs break-words text-muted-foreground">{hint}</span>
+      </span>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </label>
   );
 }

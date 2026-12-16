@@ -10,7 +10,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { useAsync } from '@/hooks/use-async';
 import type { MyProfile } from '@/lib/account';
 import { db } from '@/lib/db';
-import { DAYS, addDays, countdown, fromISO, mondayOf, nextGoal, shortDate, toISO, weekLabel, workoutSummary } from '@/lib/helpers';
+import { DAYS, addDays, countdown, extraSummary, fromISO, mondayOf, nextGoal, shortDate, toISO, weekLabel } from '@/lib/helpers';
 import type { PlanItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { WeekNav } from './week';
@@ -144,7 +144,7 @@ function DayCard({ items, title, highlight, muted }: { items: PlanItem[]; title?
               <ActivityBadge type={it.type} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={cn('font-medium', highlight ? 'text-base' : 'text-sm')}>{it.title}</span>
-                {workoutSummary(it) && <span className="text-xs text-muted-foreground">{workoutSummary(it)}</span>}
+                {extraSummary(it) && <span className="text-xs text-muted-foreground">{extraSummary(it)}</span>}
                 {it.notes && <span className="mt-0.5 text-sm whitespace-pre-wrap text-muted-foreground">{it.notes}</span>}
               </span>
             </div>

@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { db, supabase } from '@/lib/db';
-import { defaultSettings, getSettings, mondayOf, saveSettings, weekLabel, type Settings, type Theme } from '@/lib/helpers';
+import { addDays, buildPlanMessage, defaultSettings, getSettings, mondayOf, saveSettings, type MessageStyle, type Settings, type Theme } from '@/lib/helpers';
+import type { Athlete, PlanItem } from '@/lib/types';
 import { seedDemo } from '@/lib/seed';
 import { pushSettings } from '@/lib/settings-sync';
 import { errorMessage } from '@/lib/utils';
@@ -23,8 +24,7 @@ export function SettingsPage({ email }: { email?: string }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
   const dirty = JSON.stringify(s) !== JSON.stringify(getSettings());
 
-  const fill = (t: string) => t.replace(/\{nombre\}/g, 'Ana').replace(/\{semana\}/g, weekLabel(mondayOf()));
-  const preview = [fill(s.greeting), '', '*Lunes*', '🏃 Rodaje suave — 8 km · Z2', '…', '', fill(s.closing), s.coachName.trim() ? `— ${s.coachName.trim()}` : null].filter((l) => l !== null).join('\n');
+  const preview = buildPlanMessage({ athlete: SAMPLE_ATHLETE, weekStart: mondayOf(), items: SAMPLE_ITEMS, planNotes: null, goal: undefined, settings: s, nextMonday: SAMPLE_NEXT, today: addDays(mondayOf(), 1) });
 
   return (
     <Page>
@@ -33,15 +33,28 @@ export function SettingsPage({ email }: { email?: string }) {
       <Card>
         <CardHeader>
           <CardTitle>Mensaje de WhatsApp</CardTitle>
-          <CardDescription>Cómo empieza y termina el mensaje del plan. Usá {'{nombre}'} para el nombre del alumno y {'{semana}'} para las fechas.</CardDescription>
+          <CardDescription>Cómo se arma el mensaje del plan. Usá {'{nombre}'} para el nombre del alumno y {'{semana}'} para las fechas.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
-            <Field label="Saludo" htmlFor="s-greet">
+          <div className="flex min-w-0 flex-col gap-4">
+            <Field label="Estilo de los días" hint="Simple: «Martes 60' de bici», como en WhatsApp. Detallado: con fecha, emoji y km.">
+              <ToggleGroup type="single" variant="outline" className="w-full [&>*]:flex-1" value={s.style} onValueChange={(v) => v && set('style', v as MessageStyle)}>
+                <ToggleGroupItem value="simple" className="px-1.5 text-[13px] sm:px-3 sm:text-sm">
+                  Simple
+                </ToggleGroupItem>
+                <ToggleGroupItem value="detallado" className="px-1.5 text-[13px] sm:px-3 sm:text-sm">
+                  Detallado
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </Field>
+            <Field label="Saludo" hint="Arranca la charla. Al enviar lo podés cambiar o agregarle lo de esa semana." htmlFor="s-greet">
               <Textarea id="s-greet" rows={2} value={s.greeting} onChange={(e) => set('greeting', e.target.value)} />
             </Field>
-            <Field label="Despedida" htmlFor="s-close">
-              <Textarea id="s-close" rows={2} value={s.closing} onChange={(e) => set('closing', e.target.value)} />
+            <Field label="Frase antes de los días" htmlFor="s-intro">
+              <Input id="s-intro" value={s.intro} onChange={(e) => set('intro', e.target.value)} />
+            </Field>
+            <Field label="Despedidas" hint="Una por línea. Al enviar elegís cuál." htmlFor="s-close">
+              <Textarea id="s-close" rows={3} value={s.closing} onChange={(e) => set('closing', e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Firma" htmlFor="s-name">
@@ -162,3 +175,9 @@ export function SettingsPage({ email }: { email?: string }) {
     </Page>
   );
 }
+
+// Ejemplo para la vista previa (mirado un martes: el lunes sale en pasado)
+const SAMPLE_ATHLETE: Athlete = { id: '', created_at: '', name: 'Ana', phone: null, sport: 'running', level: null, notes: null, athlete_notes: null, active: true, user_id: null, invite_code: null, invited_at: null };
+const sample = (day: number, type: string, title: string, distance_km: number | null = null): PlanItem => ({ id: String(day) + title, created_at: '', plan_id: '', day, position: 0, type, title, distance_km, duration_min: null, intensity: null, notes: null, completed: null, feedback: null });
+const SAMPLE_ITEMS = [sample(0, 'natacion', 'Natación'), sample(1, 'clase', 'Km'), sample(2, 'bici', "60' de bici ritmo medio"), sample(4, 'fuerza', 'Sala'), sample(5, 'rodaje', '15k de corrida continua ritmo medio', 15)];
+const SAMPLE_NEXT = [sample(0, 'rodaje', '8k de corrida continua ritmo suave', 8)];

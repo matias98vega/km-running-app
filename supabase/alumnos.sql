@@ -24,6 +24,10 @@ create policy coach_all on coach_settings for all using (coach_id = auth.uid()) 
 grant select, insert, update, delete on coach_settings to authenticated;
 revoke all on coach_settings from anon;
 
+-- v0.5: estilo del mensaje y frase antes de los días
+alter table coach_settings add column if not exists intro text not null default 'Vamos con tu planificación semanal 💪';
+alter table coach_settings add column if not exists message_style text not null default 'simple';
+
 -- ───────────────────── Entrenadores ─────────────────────
 create table if not exists coaches (
   user_id    uuid primary key references auth.users(id) on delete cascade,
