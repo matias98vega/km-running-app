@@ -83,10 +83,10 @@ export function ReportDialog({ item, onClose, onSaved }: { item: PlanItem | null
             </DialogHeader>
 
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="lg" variant="outline" className={cn('h-12', r.completed === true && 'border-success bg-success/10 text-success hover:bg-success/15 hover:text-success')} onClick={() => set('completed', true)}>
+              <Button type="button" size="lg" variant="outline" className={cn('h-12', r.completed === true && 'border-success bg-success/10 text-success hover:bg-success/15 hover:text-success dark:border-success dark:bg-success/15 dark:hover:bg-success/20')} onClick={() => set('completed', true)}>
                 <CircleCheckBigIcon /> La hice
               </Button>
-              <Button type="button" size="lg" variant="outline" className={cn('h-12', r.completed === false && 'border-destructive bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive')} onClick={() => set('completed', false)}>
+              <Button type="button" size="lg" variant="outline" className={cn('h-12', r.completed === false && 'border-destructive bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive dark:border-destructive dark:bg-destructive/15 dark:hover:bg-destructive/20')} onClick={() => set('completed', false)}>
                 <CircleXIcon /> No la hice
               </Button>
             </div>
@@ -130,7 +130,8 @@ export function ReportDialog({ item, onClose, onSaved }: { item: PlanItem | null
                       type="button"
                       size="sm"
                       variant="outline"
-                      className={cn(r.skip_reason === reason && 'border-brand-orange bg-brand-orange/10')}
+                      aria-pressed={r.skip_reason === reason}
+                      className={cn(r.skip_reason === reason && 'border-brand-orange bg-brand-orange text-white hover:bg-brand-orange/90 hover:text-white dark:border-brand-orange dark:bg-brand-orange dark:hover:bg-brand-orange/90')}
                       onClick={() => set('skip_reason', r.skip_reason === reason ? null : reason)}
                     >
                       {reason}
