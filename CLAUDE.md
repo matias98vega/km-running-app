@@ -1,7 +1,7 @@
 # KM Running — contexto para Claude
 
 App para el **grupo de entrenamiento** del padre de Matías (running, ciclismo, triatlón). El entrenador arma el **plan semanal** de cada alumno y se lo manda por **WhatsApp**.
-La usa sobre todo **en el celular** (también en la PC), con 20 a 60 alumnos. El dueño del proyecto es Matías (GitHub: `matias98vega`).
+Tiene 20 a 60 alumnos. **Prioridad actual: la versión de PC** (el entrenador carga los planes los lunes en una notebook). Primero se terminan las funciones pensando en pantalla grande; la adaptación al celular se revisa después, sin romper lo que ya anda en el celular (el alumno sí la usa en el teléfono). El dueño del proyecto es Matías (GitHub: `matias98vega`).
 Toda la interfaz, los textos y los mensajes están en **español rioplatense** (voseo: "Agregá", "Elegí").
 
 Publicada en **https://km-running-app.vercel.app** (Vercel publica solo cada push a `main`).
